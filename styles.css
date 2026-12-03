@@ -530,6 +530,48 @@ body {
   color: var(--text-muted);
 }
 
+/* Invested Capital / AUM Pill (Fixed Capital Basis, No Market Fluctuation) */
+.aum-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  width: fit-content;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.03);
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--text-secondary);
+  line-height: 1.2;
+}
+
+.aum-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ffffff;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.aum-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  letter-spacing: 0.01em;
+}
+
+.aum-sep {
+  color: var(--text-muted);
+  opacity: 0.7;
+}
+
+.aum-value {
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+}
+
 /* Monochrome Live Pulse (Spesifikasi Poin F & Brand Guideline) */
 .live-pulse {
   width: 8px;

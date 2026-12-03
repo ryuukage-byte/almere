@@ -5,11 +5,6 @@
   "scripts": {
     "start": "node backend/server.js",
     "dev": "nodemon backend/server.js",
-    "bot": "node backend/server.js",
-    "watchdog": "start-bot.bat",
-    "background": "wscript run-background.vbs",
-    "status": "status-bot.bat",
-    "stop": "stop-bot.bat",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "repository": {

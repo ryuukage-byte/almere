@@ -11,8 +11,18 @@
   let BASE_HOLDINGS = {};
   let currentHoldings = [];
   let BASE_TOTAL_USD = 0;
+  let TOTAL_INVESTED_IDR = 0;
   let REALIZED_PNL_USD = 0;
   let REALIZED_PNL_IDR = 0;
+
+  function renderAumInvested() {
+    const aumValEl = document.getElementById('aum-invested-val');
+    if (!aumValEl) return;
+    const formatted = Math.round(TOTAL_INVESTED_IDR || 0).toLocaleString('en-US', {
+      maximumFractionDigits: 0
+    });
+    aumValEl.textContent = `Rp ${formatted}`;
+  }
 
   const ASSET_THEMES = {
     HYPE: { icon: 'H', color: '#38ef7d', name: 'Hyperliquid' },
@@ -1841,6 +1851,13 @@
         }
         if (typeof data.realizedPnlUsd === 'number') REALIZED_PNL_USD = data.realizedPnlUsd;
         if (typeof data.realizedPnlIdr === 'number') REALIZED_PNL_IDR = data.realizedPnlIdr;
+
+        if (typeof data.totalInvestedIdr === 'number' && data.totalInvestedIdr >= 0) {
+          TOTAL_INVESTED_IDR = data.totalInvestedIdr;
+        } else if (Array.isArray(data.holdings)) {
+          TOTAL_INVESTED_IDR = data.holdings.reduce((sum, h) => sum + (h.totalCostIdr || 0), 0);
+        }
+        renderAumInvested();
 
         if (data.historical && typeof data.historical === 'object' && Object.keys(data.historical).length > 0) {
           HISTORICAL_PROFILES = data.historical;

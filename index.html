@@ -11,7 +11,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
-  <link rel="stylesheet" href="styles.css?v=2.7.6">
+  <link rel="stylesheet" href="styles.css?v=2.7.7">
 </head>
 <body>
   <div class="background-mesh" aria-hidden="true"></div>
@@ -79,9 +79,9 @@
               <span class="currency-symbol" id="main-curr-symbol">$</span>
               <span class="total-value odometer" id="portfolio-total-val">0</span>
             </div>
-            <div class="sync-indicator">
-              <span class="live-pulse" aria-hidden="true"></span>
-              <span class="sync-text">Live sync · <span id="sync-time-counter">Baru saja</span></span>
+            <div class="aum-pill" id="aum-invested-pill" title="Total modal yang diinvestasikan (tanpa fluktuasi harga pasar)">
+              <span class="aum-dot" aria-hidden="true"></span>
+              <span class="aum-text">AUM <span class="aum-sep">&middot;</span> <span class="aum-value" id="aum-invested-val">Rp 31,413,299</span></span>
             </div>
           </div>
 
@@ -176,7 +176,7 @@
               <div class="empty-icon">🛡️</div>
               <div class="empty-title">Ledger Bersih (Saldo $0)</div>
               <div class="empty-desc">
-                Belum ada transaksi tercatat. Kirimkan screenshot struk transaksi Triv ke Telegram Sentinel Bot (<a href="https://t.me/SevntinelBot" target="_blank" rel="noopener">@SevntinelBot</a>) untuk mencatat transaksi dan aset pertama.
+                Belum ada transaksi tercatat di ledger portofolio saat ini.
               </div>
             </div>
           </div>
@@ -708,6 +708,6 @@ mQENBGYZ8eABCADWq3yK9uE2qGz0kLp5O+MvN7tZ8wXy9...
     </div>
   </div>
 
-  <script src="app.js?v=2.7.6"></script>
+  <script src="app.js?v=2.7.7"></script>
 </body>
 </html>

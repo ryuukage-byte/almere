@@ -2996,6 +2996,16 @@ body {
   animation: pulse-live 1.5s infinite;
 }
 
+.ticker-avg-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #ffffff;
+  opacity: 0.9;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
 .ticker-title {
   font-size: 11.5px;
   font-weight: 600;

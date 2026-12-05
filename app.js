@@ -218,6 +218,11 @@
     if (typeof renderTransactions === 'function') {
       renderTransactions(activeTxFilter);
     }
+
+    // Refresh Average Asset bar with active currency (USD / IDR)
+    if (typeof renderMarketTicker === 'function') {
+      renderMarketTicker();
+    }
   }
 
   // --- CURRENCY SWITCH EVENT LISTENERS ---
@@ -1542,9 +1547,9 @@
     bindAllocationInteractions();
   }
 
-  // --- 11. DYNAMIC 24/7 LIVE CRYPTO MARKET TICKER ---
-  // Pastikan HANYA koin yang sedang dipegang yang ditampilkan di feed.
-  // Jika Hyperliquid dijual (0 HYPE tersisa), feed tidak lagi menampilkan HYPE sama sekali.
+  // --- 11. DYNAMIC AVERAGE ASSET ENTRY PRICE BAR ---
+  // Menampilkan harga beli rata-rata (Weighted Average / DCA) untuk setiap aset yang sedang dipegang.
+  // Otomatis berubah setiap kali ada pembelian baru di ledger, dan menampilkan status PnL live terhadap avg price.
   function renderMarketTicker() {
     const scrollContainer = document.getElementById('ticker-items-scroll');
     const badgeEl = document.getElementById('ticker-source-badge');
@@ -1552,60 +1557,67 @@
 
     // Filter aset kripto aktif yang memiliki saldo > 0
     const activeCryptos = (currentHoldings || []).filter(h => h.code !== 'CASH' && h.quantity > 0.000001);
-    const usdIdrRate = liveCryptoPrices.USD_IDR || 17812;
+    const usdIdrRate = liveCryptoPrices.USD_IDR || CURRENCIES.IDR.rate || 17840;
 
     let chipsHtml = '';
-    let sources = [];
 
     if (activeCryptos.length === 0) {
-      // Jika TIDAK ADA kripto yang sedang dipegang (100% Kas Tunai setelah penjualan):
-      // Hilangkan seluruh indikasi HYPE/BTC agar publik tidak bingung.
       chipsHtml = `
-        <div class="ticker-chip" id="ticker-chip-usdidr">
-          <span class="chip-coin">USD/IDR</span>
-          <span class="chip-price font-mono" id="ticker-usdidr-val">Rp ${usdIdrRate.toLocaleString('id-ID')}</span>
-        </div>
         <div class="ticker-chip chip-cash-status">
           <span class="chip-coin">KAS</span>
           <span class="chip-price font-mono">100% Cadangan Tunai</span>
           <span class="chip-change mono-neutral">Liquid</span>
         </div>
       `;
-      if (badgeEl) badgeEl.textContent = 'Bank Indonesia · FX Market';
+      if (badgeEl) badgeEl.textContent = 'Belum Ada Posisi Aset Aktif';
     } else {
-      // Render chip HANYA untuk koin kripto yang benar-benar aktif dipegang
       activeCryptos.forEach(c => {
         const code = c.code.toUpperCase();
-        const priceObj = liveCryptoPrices[code] || { usd: c.currentPriceUsd || 0 };
-        const priceVal = priceObj.usd || c.currentPriceUsd || 0;
-        const priceFormatted = priceVal >= 1000
-          ? `$${priceVal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
-          : `$${priceVal.toFixed(2)}`;
+        const avgIdr = (typeof c.avgBuyPriceIdr === 'number' && c.avgBuyPriceIdr > 0)
+          ? c.avgBuyPriceIdr
+          : (c.quantity > 0 && c.totalCostIdr > 0 ? Math.round(c.totalCostIdr / c.quantity) : 0);
+        const avgUsd = (typeof c.avgBuyPriceUsd === 'number' && c.avgBuyPriceUsd > 0)
+          ? c.avgBuyPriceUsd
+          : (avgIdr > 0 && usdIdrRate > 0 ? avgIdr / usdIdrRate : 0);
+
+        let avgFormatted = '$0.00';
+        if (activeCurrencyCode === 'IDR') {
+          avgFormatted = `Rp ${Math.round(avgIdr).toLocaleString('en-US')}`;
+        } else {
+          avgFormatted = avgUsd >= 1000
+            ? `$${avgUsd.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+            : `$${avgUsd.toFixed(2)}`;
+        }
+
+        // Hitung selisih harga pasar saat ini terhadap harga rata-rata beli (PnL %)
+        const liveUsd = (liveCryptoPrices[code] && liveCryptoPrices[code].usd)
+          ? liveCryptoPrices[code].usd
+          : (c.currentPriceUsd || 0);
+        let pnlPct = typeof c.unrealizedPnlPct === 'number' ? c.unrealizedPnlPct : null;
+        if (liveUsd > 0 && avgUsd > 0) {
+          pnlPct = ((liveUsd - avgUsd) / avgUsd) * 100;
+        }
+
+        let pnlBadgeHtml = '';
+        if (typeof pnlPct === 'number' && !isNaN(pnlPct)) {
+          const pnlSign = pnlPct >= 0 ? '+' : '';
+          const pnlClass = pnlPct > 0.05 ? 'mono-up' : (pnlPct < -0.05 ? 'mono-down' : 'mono-neutral');
+          pnlBadgeHtml = `<span class="chip-change ${pnlClass}">${pnlSign}${pnlPct.toFixed(1)}%</span>`;
+        }
+
+        const tooltipText = `Rata-rata beli ${c.name || code}: $${avgUsd.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} (Rp ${Math.round(avgIdr).toLocaleString('en-US')})`;
 
         chipsHtml += `
-          <div class="ticker-chip" id="ticker-chip-${code.toLowerCase()}">
-            <span class="chip-coin">${code}/USD</span>
-            <span class="chip-price font-mono" id="ticker-${code.toLowerCase()}-val">${priceFormatted}</span>
-            <span class="chip-change mono-up">Live</span>
+          <div class="ticker-chip" id="ticker-chip-${code.toLowerCase()}" title="${tooltipText}">
+            <span class="chip-coin">${code} Avg</span>
+            <span class="chip-price font-mono" id="ticker-${code.toLowerCase()}-val">${avgFormatted}</span>
+            ${pnlBadgeHtml}
           </div>
         `;
-
-        if (code === 'HYPE') sources.push('Hyperliquid L1');
-        else if (code === 'BTC') sources.push('Binance');
-        else sources.push(`${code} On-Chain`);
       });
 
-      // Tambahkan chip konversi kurs USD/IDR
-      chipsHtml += `
-        <div class="ticker-chip" id="ticker-chip-usdidr">
-          <span class="chip-coin">USD/IDR</span>
-          <span class="chip-price font-mono" id="ticker-usdidr-val">Rp ${usdIdrRate.toLocaleString('id-ID')}</span>
-        </div>
-      `;
-
       if (badgeEl) {
-        sources.push('FX Rate');
-        badgeEl.textContent = sources.join(' · ');
+        badgeEl.textContent = 'Weighted Avg · Auto DCA Ledger';
       }
     }
 
@@ -1794,6 +1806,7 @@
         });
 
         renderHoldingsAndAllocations();
+        renderMarketTicker();
         if (priceChanged) {
           updateCurrencyUI(activeCurrencyCode, false);
         }

@@ -1082,9 +1082,6 @@
     // Highlight active row in matrix
     renderBtcMatrix();
 
-    // Update Market Insight
-    updateMarketInsight(market, null);
-
     // Load historical curve from Polymarket Data API v2
     await loadProbabilityHistory(market.tokenId, state.probRange);
   }
@@ -1100,29 +1097,6 @@
     const up = change7d >= 0;
     el.className = `prob-delta-line tabular ${up ? 'delta-up' : 'delta-down'}`;
     el.textContent = `${up ? '▲' : '▼'} ${up ? '+' : ''}${change7d.toFixed(1)}% vs. last week`;
-  }
-
-  function updateMarketInsight(market, keyLevels) {
-    const el = $('prob-insight-text');
-    if (!el || !market) return;
-
-    const prob = market.probability.toFixed(1);
-    const vol = formatVolumeUsd(market.volume);
-    let sentiment = 'remains closely contested';
-    if (market.probability >= 70) sentiment = 'shows strong market conviction';
-    else if (market.probability >= 40) sentiment = 'reflects active two-way market pricing';
-    else if (market.probability >= 15) sentiment = 'implies meaningful tail-risk pricing';
-    else sentiment = 'prices this outcome as a low-probability scenario';
-
-    let trendNote = '';
-    const chg = keyLevels?.change7d ?? market.oneWeekChange;
-    if (typeof chg === 'number' && !isNaN(chg) && Math.abs(chg) >= 0.5) {
-      trendNote = chg > 0
-        ? ` Probability rose +${chg.toFixed(1)}% over the past 7 days.`
-        : ` Probability eased ${chg.toFixed(1)}% over the past 7 days.`;
-    }
-
-    el.textContent = `Market sentiment for "${market.shortLabel}" ${sentiment}, with a ${prob}% implied probability across ${vol} in active market volume.${trendNote}`;
   }
 
   async function loadProbabilityHistory(tokenId, range = '3M') {
@@ -1185,7 +1159,6 @@
       updateWeeklyDeltaUI(kl.change7d);
     }
 
-    updateMarketInsight(state.selectedMarket, kl);
     drawProbabilityChart();
     drawProbabilitySparkline();
   }
@@ -1272,7 +1245,6 @@
             <span class="dir-tag ${m.direction}">${dirLabel}</span>
             <span>${escapeHtml(m.shortLabel)}</span>
           </div>
-          <div class="btc-row-sub">Vol ${formatVolumeUsd(m.volume)} &middot; ${escapeHtml(m.eventTitle)}</div>
         </div>
         <div class="btc-row-prob tabular">${m.probability.toFixed(1)}%</div>
         <div class="btc-prob-bar-track">
@@ -1619,15 +1591,8 @@
       showToast('Refreshing live Bitcoin probability data...');
     });
 
-    $('open-market-details-btn')?.addEventListener('click', openMarketDetailsModal);
     $('prob-info-tip')?.addEventListener('click', () => {
       showToast('Implied probability derived directly from live Bitcoin prediction market orderbooks.');
-    });
-
-    // Copy Discord invite
-    $('copy-discord-link-btn')?.addEventListener('click', () => {
-      navigator.clipboard?.writeText(DISCORD_URL);
-      showToast('Discord link copied: discord.gg/qMZsw34Qby');
     });
 
     // Canvas hover tooltips

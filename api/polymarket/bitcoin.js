@@ -3,7 +3,7 @@ const { getBitcoinMarkets } = require('../../lib/polymarket_btc.js');
 module.exports = async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
-  res.setHeader('Cache-Control', 's-maxage=60, stale-while-revalidate=120');
+  res.setHeader('Cache-Control', 's-maxage=20, stale-while-revalidate=40');
 
   if (req.method === 'OPTIONS') {
     return res.status(204).end();

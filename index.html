@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>ALMERE&amp;CO. — Public Portfolio, Independent Research &amp; Bitcoin Probability</title>
   <meta name="description"
-    content="Almere & Co. — Transparent public investment portfolio, independent macro & crypto research, live Polymarket Bitcoin probabilities, and global investor community.">
+    content="Almere & Co. — Transparent public investment portfolio, independent macro & crypto research, live Bitcoin probability data, and global investor community.">
   <meta name="theme-color" content="#070707">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -15,7 +15,7 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400&display=swap"
     rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=3.0.0">
+  <link rel="stylesheet" href="styles.css?v=3.0.1">
 </head>
 
 <body>
@@ -118,7 +118,7 @@
           </div>
           <div>
             <div class="pillar-metric tabular" id="home-kpi-prob">—%</div>
-            <div class="pillar-sub" id="home-kpi-prob-sub">Polymarket Bitcoin implied odds</div>
+            <div class="pillar-sub" id="home-kpi-prob-sub">Live Bitcoin implied market odds</div>
           </div>
         </button>
 
@@ -165,7 +165,7 @@
           </div>
           <div class="lux-card">
             <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;">
-              <span class="eyebrow-text" style="letter-spacing:0.16em;">Polymarket Live &middot; BTC</span>
+              <span class="eyebrow-text" style="letter-spacing:0.16em;">Live Market Feed &middot; BTC</span>
               <span class="live-badge" style="padding:3px 9px;"><span class="live-dot"></span>Live</span>
             </div>
             <div id="home-btc-odds-list" class="btc-matrix-list" style="margin-top:8px;">
@@ -435,7 +435,7 @@
     </section>
 
     <!-- ==================================================================
-         VIEW 3: PROBABILITY (SS 3 — Live Polymarket Bitcoin API)
+         VIEW 3: PROBABILITY (SS 3 — Live Bitcoin Probability Feed)
          ================================================================== -->
     <section class="view-section" id="view-probability" aria-label="Bitcoin Probability Data">
       <div class="editorial-hero">
@@ -450,7 +450,7 @@
           <div class="hero-meta-bar">
             <span class="live-badge">
               <span class="live-dot"></span>
-              <span id="prob-api-status">Polymarket Live &middot; Bitcoin Only</span>
+              <span id="prob-api-status">Live Feed &middot; Bitcoin Only</span>
             </span>
             <button type="button" class="cat-pill" id="prob-refresh-btn" style="padding:4px 11px; font-size:0.72rem;">
               Refresh &#8635;
@@ -465,7 +465,7 @@
         <div class="lux-card prob-hero-card">
           <div class="prob-card-label">
             <span>Current Probability</span>
-            <button type="button" class="info-circle-icon" style="width:17px; height:17px; font-size:0.65rem; margin-top:0;" id="prob-info-tip" title="Implied YES probability derived from live Polymarket orderbook prices">i</button>
+            <button type="button" class="info-circle-icon" style="width:17px; height:17px; font-size:0.65rem; margin-top:0;" id="prob-info-tip" title="Implied YES probability derived from live prediction market orderbook prices">i</button>
           </div>
           <div class="prob-big-number tabular" id="prob-current-pct">—%</div>
           <div class="prob-delta-line tabular delta-neutral" id="prob-weekly-delta">Loading weekly delta...</div>
@@ -475,7 +475,7 @@
         <!-- Target Event Card (Clickable -> Opens Market Picker) -->
         <button type="button" class="lux-card lux-card-interactive prob-hero-card target-event-card" id="open-market-picker-btn">
           <div class="prob-card-label">Target Event</div>
-          <div class="target-event-name" id="prob-target-label">Loading Polymarket BTC...</div>
+          <div class="target-event-name" id="prob-target-label">Loading BTC Targets...</div>
           <div class="target-event-bottom">
             <span class="target-hint" id="prob-market-count">Select BTC target</span>
             <span class="arrow-circle" aria-hidden="true">
@@ -539,7 +539,7 @@
               <span class="info-circle-icon" aria-hidden="true">i</span>
               <div>
                 <div class="insight-title">Market Insight</div>
-                <p class="insight-body" id="prob-insight-text">Fetching live Bitcoin implied probabilities from Polymarket...</p>
+                <p class="insight-body" id="prob-insight-text">Fetching live Bitcoin implied probabilities...</p>
               </div>
             </div>
             <button type="button" class="section-link" id="open-market-details-btn" style="align-self:center;">
@@ -832,7 +832,7 @@
           </button>
           <button type="button" class="drawer-nav-item" data-nav="probability">
             <span class="drawer-item-title">Bitcoin Probability</span>
-            <span class="drawer-item-sub">Live Polymarket BTC odds &amp; history</span>
+            <span class="drawer-item-sub">Live BTC odds &amp; probability history</span>
           </button>
           <button type="button" class="drawer-nav-item" data-nav="community">
             <span class="drawer-item-title">Community</span>
@@ -973,14 +973,14 @@
     </div>
   </div>
 
-  <!-- MODAL 3: POLYMARKET BITCOIN MARKET PICKER -->
+  <!-- MODAL 3: BITCOIN MARKET PICKER -->
   <div class="modal-overlay" id="market-picker-modal" role="dialog" aria-modal="true" aria-hidden="true">
     <div class="modal-sheet">
       <div class="modal-head">
         <div>
           <div class="eyebrow-row" style="margin-bottom:6px;">
             <span class="eyebrow-line"></span>
-            <span class="eyebrow-text">Polymarket Live &middot; Bitcoin Only</span>
+            <span class="eyebrow-text">Live Market Feed &middot; Bitcoin Only</span>
           </div>
           <h2 class="modal-title">Select Target Event</h2>
         </div>
@@ -1002,14 +1002,14 @@
     </div>
   </div>
 
-  <!-- MODAL 4: MARKET DETAILS (POLYMARKET CONTRACT SPECS) -->
+  <!-- MODAL 4: MARKET DETAILS (CONTRACT TELEMETRY) -->
   <div class="modal-overlay" id="market-details-modal" role="dialog" aria-modal="true" aria-hidden="true">
     <div class="modal-sheet">
       <div class="modal-head">
         <div>
           <div class="eyebrow-row" style="margin-bottom:6px;">
             <span class="eyebrow-line"></span>
-            <span class="eyebrow-text">Polymarket Contract Telemetry</span>
+            <span class="eyebrow-text">Market Contract Telemetry</span>
           </div>
           <h2 class="modal-title" id="detail-market-title">Bitcoin Market</h2>
         </div>
@@ -1073,7 +1073,7 @@
   <!-- NOTIFICATION TOAST -->
   <div class="toast-bar" id="app-toast" role="status" aria-live="polite"></div>
 
-  <script src="app.js?v=3.0.0"></script>
+  <script src="app.js?v=3.0.1"></script>
 </body>
 
 </html>

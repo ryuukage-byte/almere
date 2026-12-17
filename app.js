@@ -61,7 +61,7 @@
       timeAgo: '5h ago',
       image: 'assets/card-crypto.jpg',
       channel: '#btc-probability',
-      summary: 'Membandingkan data probabilitas Polymarket Bitcoin dengan struktur siklus 4 tahun, realized price, dan dinamika arus dana ETF spot menjelang 2027.'
+      summary: 'Membandingkan data probabilitas pasar Bitcoin dengan struktur siklus 4 tahun, realized price, dan dinamika arus dana ETF spot menjelang 2027.'
     },
     {
       id: 'geopolitical-tensions-markets',
@@ -1013,9 +1013,9 @@
   // =========================================================================
   // 7. POLYMARKET BITCOIN PROBABILITY ENGINE (SS 3)
   // =========================================================================
-  async function loadPolymarketBitcoin(forceRefresh = false) {
+  async function loadPolymarketBitcoin(forceRefresh = false, silent = false) {
     const statusEl = $('prob-api-status');
-    if (statusEl) statusEl.textContent = forceRefresh ? 'Syncing Polymarket BTC...' : 'Polymarket Live · Bitcoin Only';
+    if (statusEl && !silent) statusEl.textContent = forceRefresh ? 'Syncing Live BTC Odds...' : 'Live Feed · Bitcoin Only';
 
     let payload = null;
     try {
@@ -1031,7 +1031,7 @@
     }
 
     if (!payload || !Array.isArray(payload.markets) || !payload.markets.length) {
-      if (statusEl) statusEl.textContent = 'Polymarket Feed Unavailable';
+      if (statusEl) statusEl.textContent = 'Live Feed Unavailable';
       return;
     }
 
@@ -1039,7 +1039,7 @@
     state.btcEvents = payload.events || [];
 
     if (statusEl) {
-      statusEl.textContent = `Polymarket Live · ${payload.totalMarkets || payload.markets.length} BTC Markets`;
+      statusEl.textContent = `Live Feed · ${payload.totalMarkets || payload.markets.length} BTC Markets`;
     }
 
     if ($('prob-market-count')) {
@@ -1094,7 +1094,7 @@
     if (!el) return;
     if (change7d === null || change7d === undefined || isNaN(change7d)) {
       el.className = 'prob-delta-line tabular delta-neutral';
-      el.textContent = 'Live Polymarket orderbook';
+      el.textContent = 'Live market orderbook';
       return;
     }
     const up = change7d >= 0;
@@ -1122,7 +1122,7 @@
         : ` Probability eased ${chg.toFixed(1)}% over the past 7 days.`;
     }
 
-    el.textContent = `Market sentiment for "${market.shortLabel}" ${sentiment}, with a ${prob}% implied probability on Polymarket across ${vol} in volume.${trendNote}`;
+    el.textContent = `Market sentiment for "${market.shortLabel}" ${sentiment}, with a ${prob}% implied probability across ${vol} in active market volume.${trendNote}`;
   }
 
   async function loadProbabilityHistory(tokenId, range = '3M') {
@@ -1358,9 +1358,9 @@
         </div>
       </div>
       <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:8px;">
-        <a href="${escapeHtml(m.polymarketUrl)}" target="_blank" rel="noopener noreferrer" class="btn-solid-gold" style="flex:1;">
-          Verify Live on Polymarket &nearr;
-        </a>
+        <button type="button" class="btn-solid-gold" style="flex:1;" data-close-modal="market-details-modal">
+          Close Telemetry
+        </button>
       </div>`;
 
     openModal('market-details-modal');
@@ -1616,12 +1616,12 @@
 
     $('prob-refresh-btn')?.addEventListener('click', () => {
       loadPolymarketBitcoin(true);
-      showToast('Refreshing live Polymarket BTC data...');
+      showToast('Refreshing live Bitcoin probability data...');
     });
 
     $('open-market-details-btn')?.addEventListener('click', openMarketDetailsModal);
     $('prob-info-tip')?.addEventListener('click', () => {
-      showToast('Implied probability derived directly from live Polymarket Bitcoin orderbooks.');
+      showToast('Implied probability derived directly from live Bitcoin prediction market orderbooks.');
     });
 
     // Copy Discord invite
@@ -1678,6 +1678,17 @@
     loadPortfolioData();
     loadResearchPapers();
     loadPolymarketBitcoin(false);
+
+    // Near real-time auto-polling every 30s while tab is visible
+    setInterval(() => {
+      if (document.hidden) return;
+      if (state.activeView === 'probability' || state.activeView === 'home') {
+        loadPolymarketBitcoin(false, true);
+      }
+      if (state.activeView === 'portfolio' || state.activeView === 'home') {
+        fetchLiveMarketTickers();
+      }
+    }, 30000);
   }
 
   if (document.readyState === 'loading') {

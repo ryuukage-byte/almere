@@ -2,490 +2,213 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Tentang Kami — Almere &amp; Co</title>
-  <meta name="description" content="Profil pendiri dan tim tata kelola Almere &amp; Co. Dikelola secara langsung dan transparan oleh Farel Arya Priguna (Founder & Ex JP Morgan) dan Felicia Tanuwijayaa (Co-Founder & Pro Trader).">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>About &amp; Founders — ALMERE&amp;CO.</title>
+  <meta name="description" content="Profil pendiri dan tim tata kelola Almere & Co. Dikelola secara langsung dan transparan oleh Farel Arya Priguna (Founder & Ex J.P. Morgan) dan Felicia Tanuwijayaa (Co-Founder).">
+  <meta name="theme-color" content="#070707">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,500;1,9..144,300;1,9..144,400&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
-  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-  <meta http-equiv="Pragma" content="no-cache">
-  <meta http-equiv="Expires" content="0">
-  <link rel="stylesheet" href="styles.css?v=2.7.6">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css?v=3.0.0">
+  <style>
+    .founders-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 18px;
+      margin-bottom: 22px;
+    }
+    @media (min-width: 820px) {
+      .founders-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 22px;
+      }
+    }
+    .founder-card-v3 {
+      overflow: hidden;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+    }
+    .founder-photo-box {
+      width: 100%;
+      aspect-ratio: 16 / 11;
+      overflow: hidden;
+      background: #0d0d0d;
+      border-bottom: 1px solid rgba(255,255,255,0.07);
+    }
+    .founder-photo-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 20%;
+    }
+    .founder-body {
+      padding: 20px 22px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .founder-name-v3 {
+      font-family: var(--font-serif);
+      font-size: 1.5rem;
+      font-weight: 400;
+      color: var(--text-primary);
+    }
+    .founder-tags-v3 {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+  </style>
 </head>
 <body>
-  <div class="background-mesh" aria-hidden="true"></div>
+  <div class="ambient-bg" aria-hidden="true"></div>
 
-  <div class="wrap">
-    <!-- Navigation Header -->
-    <header class="header">
-      <nav class="nav-container" aria-label="Navigasi Utama">
-        <a href="index.html#hero" class="brand" aria-label="Almere &amp; Co Beranda">
-          <span class="dot"></span>
-          <span class="brand-text">Almere &amp; Co</span>
-        </a>
+  <header class="top-header">
+    <div class="app-container top-header-inner">
+      <a href="index.html#home" class="brand-wordmark">ALMERE<span class="amp">&amp;</span>CO.</a>
 
-        <div class="nav-links">
-          <a href="about.html" class="nav-link active" id="nav-link-tentang">Tentang Kami</a>
-          <a href="research.html" class="nav-link" id="nav-link-research">Research</a>
-
-          <!-- Sentinel Dropdown Menu -->
-          <div class="nav-item-dropdown" id="nav-sentinel-dropdown">
-            <button type="button" class="nav-link nav-link-trigger" id="nav-link-sentinel" aria-haspopup="true" aria-expanded="false" aria-label="Menu Sentinel">
-              <span>Sentinel</span>
-              <svg class="nav-chevron" viewBox="0 0 16 16" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                <path d="M4 6l4 4 4-4"/>
-              </svg>
-            </button>
-            <div class="nav-sub-menu" id="sentinel-sub-menu" role="menu" aria-label="Menu Sentinel">
-              <button type="button" class="nav-sub-item sentinel-install-item" id="open-sentinel-install-btn" role="menuitem">
-                <span class="sub-text">
-                  <span class="sub-title">Sentinel AI <span class="badge-coming-soon">Coming Soon</span></span>
-                  <span class="sub-desc">Node Monitoring &amp; On-chain Verifier</span>
-                </span>
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <div class="nav-actions">
-          <div class="nav-quick-actions desktop-only">
-            <button type="button" class="nav-quick-btn open-community-modal-trigger" aria-label="Komunitas Discord">Discord</button>
-          </div>
-          <button type="button" class="mobile-menu-toggle" id="mobile-menu-toggle" aria-label="Buka navigasi mobile" aria-expanded="false">
-            <span class="hamburger-bar"></span>
-            <span class="hamburger-bar"></span>
-            <span class="hamburger-bar"></span>
-          </button>
-        </div>
+      <nav class="desktop-nav" aria-label="Primary Navigation">
+        <a href="index.html#home" class="desktop-nav-btn">Home</a>
+        <a href="index.html#portfolio" class="desktop-nav-btn">Portfolio</a>
+        <a href="index.html#research" class="desktop-nav-btn">Research</a>
+        <a href="index.html#probability" class="desktop-nav-btn">Probability</a>
+        <a href="index.html#community" class="desktop-nav-btn">Community</a>
       </nav>
-    </header>
 
-    <main>
-      <!-- Halaman Khusus: The People Responsible for Almere & Co -->
-      <section class="about-section" id="tentang" aria-label="Tentang Kami" style="margin-top: 36px;">
-        <div class="about-header-wrap">
-          <div class="about-eyebrow">The People Behind Almere &amp; Co</div>
-          <h1 class="about-main-heading">The people responsible<br>for Almere &amp; Co.</h1>
-          <p class="about-main-sub">
-            Dedikasi kepemimpinan, riset kuantitatif, dan tata kelola portofolio mandiri yang dijalankan secara langsung tanpa anonimitas.
-          </p>
-        </div>
-
-        <div class="team-grid">
-          <!-- Founder Card: Farel Arya Priguna -->
-          <article class="founder-card" id="founder-farel">
-            <div class="founder-photo-wrap">
-              <img src="assets/farel-arya-priguna.png" alt="Farel Arya Priguna — Founder Almere &amp; Co" class="founder-photo" width="1024" height="948" loading="eager">
-            </div>
-            <div class="founder-info">
-              <div class="founder-role-row">
-                <span class="founder-role">Founder Almere &amp; Co</span>
-                <button type="button" class="badge-corp badge-clickable" id="open-jpm-proof-btn" aria-haspopup="dialog" aria-expanded="false" title="Klik untuk verifikasi surat resmi J.P. Morgan">
-                  <span>Ex J.P. Morgan</span>
-                  <svg class="badge-verify-icon" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
-                    <path d="M6 12l4-4-4-4"/>
-                  </svg>
-                </button>
-              </div>
-              <h2 class="founder-name">Farel Arya Priguna</h2>
-              <div class="founder-meta-badge">
-                <span>21 Years Old</span>
-                <span class="meta-dot">&bull;</span>
-                <span>Finance</span>
-                <span class="meta-dot">&bull;</span>
-                <span>4yr Experience</span>
-              </div>
-              <p class="founder-bio">
-                Bertanggung jawab atas <strong>Capital Allocation</strong>, <strong>Investment Research</strong>, formulasi <strong>Strategic Development</strong>, serta memimpin arsitektur dan eksekusi <strong>Sentinel Project</strong> Almere &amp; Co.
-              </p>
-              <div class="founder-divider" aria-hidden="true"></div>
-              <div class="founder-tags">
-                <span>Capital Allocation</span>
-                <span class="tag-bullet" aria-hidden="true">&middot;</span>
-                <span>Investment Research</span>
-                <span class="tag-bullet" aria-hidden="true">&middot;</span>
-                <span>Strategy</span>
-                <span class="tag-bullet" aria-hidden="true">&middot;</span>
-                <span>Sentinel Project</span>
-              </div>
-            </div>
-          </article>
-
-          <!-- Co-Founder Card: Felicia Tanuwijayaa -->
-          <article class="founder-card" id="founder-felicia">
-            <div class="founder-photo-wrap">
-              <img src="assets/felicia-tanuwijayaa.png" alt="Felicia Tanuwijayaa — Co-Founder Almere &amp; Co" class="founder-photo" width="1024" height="967" loading="eager">
-            </div>
-            <div class="founder-info">
-              <div class="founder-role-row">
-                <span class="founder-role">Co-Founder Almere &amp; Co</span>
-              </div>
-              <h2 class="founder-name">Felicia Tanuwijayaa</h2>
-              <div class="founder-meta-badge">
-                <span>24 Years Old</span>
-                <span class="meta-dot">&bull;</span>
-                <span>Finance</span>
-                <span class="meta-dot">&bull;</span>
-                <span>3yr Experience</span>
-              </div>
-              <p class="founder-bio">
-                Bertanggung jawab atas <strong>Stock Market Research</strong>, eksekusi <strong>Professional Trading</strong>, serta perumusan kerangka <strong>Investment Strategic Research</strong> portofolio Almere &amp; Co.
-              </p>
-              <div class="founder-divider" aria-hidden="true"></div>
-              <div class="founder-tags">
-                <span>Stock Market Research</span>
-                <span class="tag-bullet" aria-hidden="true">&middot;</span>
-                <span>Professional Trader</span>
-                <span class="tag-bullet" aria-hidden="true">&middot;</span>
-                <span>Strategic Research</span>
-              </div>
-            </div>
-          </article>
-        </div>
-
-        <!-- Tata Kelola & Komitmen Non-Anonimitas -->
-        <div class="about-governance-card">
-          <div class="gov-badge font-mono">
-            <span class="pulse-tiny" aria-hidden="true"></span>
-            <span>Non-Anonymous &middot; Verified Personal Equity</span>
-          </div>
-          <p class="gov-text">
-            Almere &amp; Co didirikan dan dioperasikan secara terbuka oleh <strong>Farel Arya Priguna</strong> dan <strong>Felicia Tanuwijayaa</strong> tanpa anonimitas. Seluruh portofolio ini mencerminkan <em>kekayaan pribadi yang dikelola secara mandiri</em> oleh para founder. Kami tidak menggalang atau mengelola dana publik/pihak luar, tidak beroperasi sebagai hedge fund, dan tidak menjalankan skema investasi bersama (bukan pooled investment fund). Keterbukaan data ini hadir semata-mata demi rekam jejak transparansi data yang objektif dan dapat diverifikasi.
-          </p>
-        </div>
-      </section>
-    </main>
-
-    <!-- Footer -->
-    <footer class="footer" id="kontak">
-      <div class="footer-top">
-        <div class="footer-brand">
-          <div class="brand">
-            <span class="dot"></span>
-            <span>Almere &amp; Co</span>
-          </div>
-          <p class="footer-tagline">Keterbukaan data kepemilikan aset secara publik dan objektif.</p>
-        </div>
-
-        <div class="footer-links-group">
-          <div class="footer-col">
-            <div class="footer-col-title">Navigasi</div>
-            <a href="index.html#hero">Beranda</a>
-            <a href="about.html">Tentang Kami</a>
-            <a href="index.html#aset">Rincian Aset</a>
-            <a href="index.html#grafik">Grafik Historis</a>
-          </div>
-
-          <div class="footer-col">
-            <div class="footer-col-title">Kontak &amp; Keamanan</div>
-            <a href="mailto:inquiry@almere.co">inquiry@almere.co</a>
-            <a href="#kontak" id="show-pgp-btn">Kunci PGP Publik</a>
-            <a href="#komunitas" class="open-community-modal-trigger">Komunitas Discord</a>
-          </div>
-        </div>
+      <div class="header-right">
+        <a href="index.html#portfolio" class="btn-outline-gold" style="padding:7px 14px; font-size:0.78rem;">&larr; Back to App</a>
       </div>
+    </div>
+  </header>
 
-      <div class="footer-bottom">
-        <div class="footer-copy">
-          &copy; 2026 Almere &amp; Co. Seluruh hak cipta dilindungi. Murni display/read-only.<br>
-          <span class="legal-disclaimer">Bukan nasihat investasi atau ajakan investasi, hanya informasi kepemilikan aset.</span>
+  <main class="app-container" style="padding-top: 12px;">
+    <div class="editorial-hero">
+      <div class="hero-artwork globe" aria-hidden="true"></div>
+      <div class="hero-copy">
+        <div class="eyebrow-row">
+          <span class="eyebrow-line"></span>
+          <span class="eyebrow-text">Governance &amp; Leadership</span>
         </div>
-        <div class="footer-telemetry">
-          <span class="telemetry-item"><span class="pulse-tiny"></span> Node: Connected</span>
-          <span class="telemetry-item">Latensi: 18ms</span>
-          <span class="telemetry-item">Kurs: Real-time FX feed</span>
+        <h1 class="hero-title">The People Behind<br>Almere &amp; Co.</h1>
+        <p class="hero-subtitle">Dedikasi kepemimpinan, riset kuantitatif, dan tata kelola portofolio mandiri yang dijalankan secara terbuka tanpa anonimitas.</p>
+      </div>
+    </div>
+
+    <div class="founders-grid">
+      <article class="lux-card founder-card-v3">
+        <div class="founder-photo-box">
+          <img src="assets/farel-arya-priguna.png" alt="Farel Arya Priguna — Founder Almere & Co">
         </div>
+        <div class="founder-body">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+            <span class="pillar-tag">Founder &middot; Almere &amp; Co.</span>
+            <button type="button" class="cat-pill active" id="open-jpm-modal-btn" style="padding:4px 11px; font-size:0.72rem;">Ex J.P. Morgan &middot; Verify &rarr;</button>
+          </div>
+          <h2 class="founder-name-v3">Farel Arya Priguna</h2>
+          <div style="font-size:0.78rem; color:var(--text-muted);">21 Years Old &middot; Finance &middot; 4yr Experience</div>
+          <p class="pillar-desc">
+            Bertanggung jawab atas <strong>Capital Allocation</strong>, <strong>Investment Research</strong>, formulasi <strong>Strategic Development</strong>, serta memimpin arsitektur dan eksekusi <strong>Sentinel Project</strong> Almere &amp; Co.
+          </p>
+          <div class="founder-tags-v3">
+            <span class="channel-chip">Capital Allocation</span>
+            <span class="channel-chip">Investment Research</span>
+            <span class="channel-chip">Strategy</span>
+            <span class="channel-chip">Sentinel Project</span>
+          </div>
+        </div>
+      </article>
+
+      <article class="lux-card founder-card-v3">
+        <div class="founder-photo-box">
+          <img src="assets/felicia-tanuwijayaa.png" alt="Felicia Tanuwijayaa — Co-Founder Almere & Co">
+        </div>
+        <div class="founder-body">
+          <span class="pillar-tag">Co-Founder &middot; Almere &amp; Co.</span>
+          <h2 class="founder-name-v3">Felicia Tanuwijayaa</h2>
+          <div style="font-size:0.78rem; color:var(--text-muted);">24 Years Old &middot; Finance &middot; 3yr Experience</div>
+          <p class="pillar-desc">
+            Bertanggung jawab atas <strong>Stock Market Research</strong>, eksekusi <strong>Professional Trading</strong>, serta perumusan kerangka <strong>Investment Strategic Research</strong> portofolio Almere &amp; Co.
+          </p>
+          <div class="founder-tags-v3">
+            <span class="channel-chip">Stock Market Research</span>
+            <span class="channel-chip">Professional Trader</span>
+            <span class="channel-chip">Strategic Research</span>
+          </div>
+        </div>
+      </article>
+    </div>
+
+    <div class="lux-card" style="margin-bottom:24px;">
+      <div class="eyebrow-row" style="margin-bottom:10px;">
+        <span class="eyebrow-line"></span>
+        <span class="eyebrow-text">Non-Anonymous &middot; Verified Personal Equity</span>
+      </div>
+      <p class="pillar-desc" style="font-size:0.88rem; line-height:1.7;">
+        Almere &amp; Co. didirikan dan dioperasikan secara terbuka oleh <strong>Farel Arya Priguna</strong> dan <strong>Felicia Tanuwijayaa</strong> tanpa anonimitas. Seluruh portofolio ini mencerminkan kekayaan pribadi yang dikelola secara mandiri oleh para founder. Kami tidak menggalang atau mengelola dana publik/pihak luar, tidak beroperasi sebagai hedge fund, dan tidak menjalankan skema investasi bersama. Keterbukaan data ini hadir semata-mata demi rekam jejak transparansi data yang objektif dan dapat diverifikasi.
+      </p>
+    </div>
+
+    <footer class="site-footer">
+      <span>&copy; 2026 ALMERE&amp;CO. &middot; Public Transparency &amp; Independent Research</span>
+      <div class="footer-links">
+        <a href="index.html#portfolio">Portfolio</a>
+        <a href="index.html#research">Research</a>
+        <a href="index.html#probability">Probability</a>
+        <a href="index.html#community">Community</a>
       </div>
     </footer>
-  </div>
+  </main>
 
-  <!-- Modal: Join Community (Discord Features Preview) -->
-  <div class="modal-backdrop" id="community-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="community-modal-title">
-    <div class="modal-card modal-community-card">
-      <div class="modal-community-header">
-        <button type="button" class="modal-close-btn" id="close-community-btn" aria-label="Tutup preview komunitas">&times;</button>
-        <div class="community-header-meta">
-          <div class="panel-eyebrow"><span class="pulse-tiny"></span> Ekosistem &amp; Riset Terpadu</div>
-          <span class="community-count-pill">24 Fitur Analitik</span>
-        </div>
-        <h2 id="community-modal-title" class="modal-title" style="font-family: 'Fraunces', Georgia, serif; font-size: 24px; font-weight: 400; line-height: 1.25; margin-top: 4px;">
-          Privilege &amp; Fasilitas Discord Almere &amp; Co
-        </h2>
-        <p class="modal-subtitle" style="margin-top: 6px; font-size: 13px; color: var(--text-muted); line-height: 1.5;">
-          Akses langsung ke riset institusional, kerangka alokasi aset objektif, serta pemantauan verifier node:
-        </p>
-      </div>
+  <!-- Fixed Bottom Nav -->
+  <nav class="bottom-nav" aria-label="Mobile Navigation">
+    <div class="bottom-nav-inner">
+      <a href="index.html#home" class="bottom-nav-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/></svg>
+        <span>Home</span>
+      </a>
+      <a href="index.html#portfolio" class="bottom-nav-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="7" width="19" height="13" rx="2.5"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M2.5 12h19"/></svg>
+        <span>Portfolio</span>
+      </a>
+      <a href="index.html#research" class="bottom-nav-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="13" width="3.5" height="7" rx="0.8"/><rect x="10.25" y="8" width="3.5" height="12" rx="0.8"/><rect x="16.5" y="4" width="3.5" height="16" rx="0.8"/></svg>
+        <span>Research</span>
+      </a>
+      <a href="index.html#probability" class="bottom-nav-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M2 19c4 0 5.5-2 7-7s2.2-7 3-7 1.5 2 3 7 3 7 7 7"/><path d="M12 5v14" stroke-dasharray="2 2.5" opacity="0.65"/></svg>
+        <span>Probability</span>
+      </a>
+      <a href="index.html#community" class="bottom-nav-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 18.5V20"/><circle cx="10" cy="8.5" r="3.5"/><path d="M20 20v-1.5a3.5 3.5 0 0 0-2.5-3.35"/><path d="M15.5 5.2a3.5 3.5 0 0 1 0 6.6"/></svg>
+        <span>Community</span>
+      </a>
+    </div>
+  </nav>
 
-      <div class="modal-community-body">
-        <div class="community-pillar-card">
-          <div class="community-pillar-header">
-            <span class="community-pillar-num">01 / Pulse</span>
-            <span class="community-pillar-title">Market Pulse &amp; Global Macro</span>
+  <!-- Modal: J.P. Morgan Proof -->
+  <div class="modal-overlay" id="jpm-modal" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <div>
+          <div class="eyebrow-row" style="margin-bottom:6px;">
+            <span class="eyebrow-line"></span>
+            <span class="eyebrow-text">Credential Verification</span>
           </div>
-          <div class="community-features-grid">
-            <div class="discord-feature-item">
-              <div class="discord-feature-icon">
-                <svg width="10" height="10" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 8.5l3.5 3.5 6.5-7"/></svg>
-              </div>
-              <div class="discord-feature-content">
-                <span class="discord-feature-name">Daily Market Update</span>
-                <span class="discord-feature-desc">Ringkasan harian aksi harga, likuiditas, dan sentimen pasar global.</span>
-              </div>
-            </div>
-            <div class="discord-feature-item">
-              <div class="discord-feature-icon">
-                <svg width="10" height="10" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 8.5l3.5 3.5 6.5-7"/></svg>
-              </div>
-              <div class="discord-feature-content">
-                <span class="discord-feature-name">Global Market Insights</span>
-                <span class="discord-feature-desc">Korelasi komparatif lintas instrumen (Yields, DXY, komoditas, saham &amp; kripto).</span>
-              </div>
-            </div>
-          </div>
+          <h2 class="modal-title">J.P. Morgan Experience Verification</h2>
         </div>
+        <button type="button" class="modal-close" id="close-jpm-modal-btn" aria-label="Close">&times;</button>
       </div>
-
-      <div class="modal-community-footer">
-        <a href="https://discord.gg/qMZsw34Qby" target="_blank" rel="noopener noreferrer" class="cta-pill w-full discord-launch-btn">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
-            <path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994.021-.041.001-.09-.041-.106a13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.929 1.793 8.18 1.793 12.061 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.894.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/>
-          </svg>
-          <span>Gabung Komunitas Discord Sekarang</span>
-        </a>
-        <span class="discord-footer-note">Akses terbuka untuk umum &amp; observer publik · Verifikasi mandiri di kanal sambutan Discord</span>
-      </div>
+      <img src="assets/jpmorgan-verification-preview.jpg" alt="J.P. Morgan Verification Document Preview" style="width:100%; border-radius:12px; border:1px solid rgba(255,255,255,0.1);">
     </div>
   </div>
 
-  <!-- Modal: PGP Key Info -->
-  <div class="modal-backdrop" id="pgp-modal" aria-hidden="true" role="dialog" aria-modal="true">
-    <div class="modal-card">
-      <button type="button" class="modal-close-btn" id="close-pgp-btn" aria-label="Tutup PGP">&times;</button>
-      <div class="modal-header">
-        <div class="panel-eyebrow">Keamanan Komunikasi</div>
-        <h2 class="modal-title">Kunci PGP Almere &amp; Co</h2>
-        <p class="modal-subtitle">Gunakan kunci publik ini untuk mengirimkan korespondensi terenkripsi.</p>
-      </div>
-      <div class="pgp-box">
-        <pre class="font-mono">-----BEGIN PGP PUBLIC KEY BLOCK-----
-Version: OpenPGP v4.1.0
-Comment: Almere & Co Key ID 0x98EF241A
-
-mQENBGYZ8eABCADWq3yK9uE2qGz0kLp5O+MvN7tZ8wXy9...
-[VERIFIED KEY FINGERPRINT: 4B82 91A0 EF23 77CD 91C0]
------END PGP PUBLIC KEY BLOCK-----</pre>
-      </div>
-    </div>
-  </div>
-
-  <!-- Modal: Sentinel (Coming Soon) -->
-  <div class="modal-backdrop" id="sentinel-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="sentinel-modal-title">
-    <div class="modal-card modal-terminal-card sentinel-coming-soon-card">
-      <button type="button" class="modal-close-btn" id="close-sentinel-btn" aria-label="Tutup dialog">&times;</button>
-      <div class="modal-header">
-        <div class="panel-eyebrow">Almere Suite &middot; Autonomous AI</div>
-        <div class="title-with-badge">
-          <h2 id="sentinel-modal-title" class="modal-title">Sentinel AI</h2>
-          <span class="badge-coming-soon-lg">Coming Soon</span>
-        </div>
-        <p class="modal-subtitle">
-          Daemon monitoring portofolio mandiri &amp; node sinkronisasi on-chain real-time Almere &amp; Co sedang dalam tahap audit keamanan sebelum dirilis ke publik.
-        </p>
-      </div>
-      <div class="modal-actions modal-actions-between">
-        <span class="version-tag font-mono">Peluncuran: Kuartal 4 2026 &middot; Segera Hadir</span>
-        <button type="button" class="btn-submit" id="done-sentinel-btn">Mengerti</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Modal: Verifikasi Bukti Resmi J.P. Morgan -->
-  <div class="modal-backdrop" id="jpm-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="jpm-modal-title">
-    <div class="modal-card modal-proof-card">
-      <button type="button" class="modal-close-btn" id="close-jpm-btn" aria-label="Tutup bukti verifikasi">&times;</button>
-      
-      <div class="modal-header">
-        <div class="panel-eyebrow">
-          <span class="pulse-tiny" aria-hidden="true"></span>
-          <span>Institutional Verification &middot; Official Records</span>
-        </div>
-        <h2 id="jpm-modal-title" class="modal-title" style="font-family: 'Fraunces', Georgia, serif; font-size: 26px; font-weight: 400; line-height: 1.25; margin-top: 6px;">
-          Verifikasi Pengalaman Institusional
-        </h2>
-        <p class="modal-subtitle" style="margin-top: 6px; font-size: 13.5px; color: var(--text-secondary); line-height: 1.5;">
-          Dokumen resmi surat keterangan kerja / internship Farel Arya Priguna di J.P. Morgan Services Indonesia.
-        </p>
-      </div>
-
-      <div class="proof-modal-body">
-        <!-- Kolom Dokumen Protected Evidence -->
-        <div class="proof-document-column">
-          <div class="protected-evidence-container" id="jpm-evidence-container" data-protected-evidence>
-            <div class="protected-evidence-frame">
-              <img 
-                src="assets/jpmorgan-verification-preview.jpg" 
-                alt="Dokumen Pengalaman Kerja Resmi J.P. Morgan Services Indonesia — Farel Arya Priguna" 
-                class="protected-evidence-image" 
-                id="proof-doc-img" 
-                width="640" 
-                height="906" 
-                loading="eager" 
-                draggable="false"
-                oncontextmenu="return false;"
-              >
-              
-              <!-- Layered shield & status pill -->
-              <div class="protected-evidence-shield" aria-hidden="true">
-                <div class="protected-evidence-status-pill">
-                  <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor">
-                    <path d="M8 1l5 2.5v4c0 3.6-2.5 6.7-5 7.5C5.5 14.2 3 11.1 3 7.5v-4L8 1zm0 2.2L4.5 4.9v2.6c0 2.8 1.9 5.3 3.5 6 1.6-.7 3.5-3.2 3.5-6V4.9L8 3.2z"/>
-                    <path d="M7.2 9.8l-1.7-1.7.9-.9.8.8 2.3-2.3.9.9-3.2 3.2z"/>
-                  </svg>
-                  <span>Protected Evidence Preview</span>
-                </div>
-              </div>
-
-              <!-- Focus & Visibility Protection Curtain -->
-              <div class="protected-evidence-curtain" aria-hidden="true">
-                <div class="curtain-content">
-                  <svg class="curtain-lock-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
-                    <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
-                  </svg>
-                  <span class="curtain-title">Tampilan Dijeda</span>
-                  <span class="curtain-sub">Fokus kembali ke tab browser untuk melihat dokumen</span>
-                </div>
-              </div>
-            </div>
-
-            <!-- Evidence Label (Requirement 5) -->
-            <div class="evidence-caption-block">
-              <div class="evidence-badge font-mono">
-                <span class="evidence-badge-dot"></span>
-                <span class="evidence-badge-text">INTERNSHIP EVIDENCE</span>
-              </div>
-              <p class="evidence-caption-text">
-                Presented as portfolio evidence of my internship experience.
-              </p>
-              <div class="evidence-security-note font-mono">
-                Watermarked Preview &bull; Single-tenant attribution &bull; SID: CAN0048721
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Kolom Data & Transkrip Verifikasi -->
-        <div class="proof-details-column">
-          <div class="proof-data-box">
-            <div class="proof-data-header">
-              <span class="proof-bank-name">J.P. Morgan</span>
-            </div>
-
-            <div class="proof-fields-list">
-              <div class="proof-field">
-                <span class="proof-label">Nama Lengkap &amp; SID</span>
-                <span class="proof-value">Farel Arya Priguna <span class="font-mono" style="color: var(--text-secondary); font-size: 12px;">(SID NO. CAN0048721)</span></span>
-              </div>
-              <div class="proof-field">
-                <span class="proof-label">Entitas / Perusahaan</span>
-                <span class="proof-value">J.P. Morgan Services Indonesia</span>
-              </div>
-              <div class="proof-field">
-                <span class="proof-label">Kantor Terdaftar</span>
-                <span class="proof-value" style="font-size: 12px; color: var(--text-secondary);">The Energy Building, SCBD Lot 11A, Jl. Jend. Sudirman Kav. 52-53, Jakarta Selatan</span>
-              </div>
-              <div class="proof-field">
-                <span class="proof-label">Departemen</span>
-                <span class="proof-value">Macro Strategy &amp; Research Department</span>
-              </div>
-              <div class="proof-field">
-                <span class="proof-label">Posisi / Kapasitas</span>
-                <span class="proof-value">Macro Analyst</span>
-              </div>
-              <div class="proof-field">
-                <span class="proof-label">Periode Masa Kerja</span>
-                <span class="proof-value font-mono">12 Juni 2023 &ndash; 12 Desember 2023</span>
-              </div>
-              <div class="proof-field">
-                <span class="proof-label">Tanggal Penerbitan Surat</span>
-                <span class="proof-value font-mono">06 Desember 2023</span>
-              </div>
-              <div class="proof-field">
-                <span class="proof-label">Pengesahan</span>
-                <span class="proof-value">Authorized Signatory &middot; For- J.P. Morgan Services Indonesia</span>
-              </div>
-              <div class="proof-field">
-                <span class="proof-label">Klarifikasi &amp; Enquiries</span>
-                <span class="proof-value font-mono" style="font-size: 11.5px; color: var(--text-secondary);">accessHR.Indonesia@jpmorgan.com &middot; Toll-Free: 0008004405210</span>
-              </div>
-            </div>
-
-            <div class="proof-statement-quote">
-              <span class="quote-label font-mono">Pernyataan Resmi Dokumen:</span>
-              <p class="quote-text">
-                &ldquo;This is to certify that Farel Arya Priguna (SID NO. CAN0048721) was employed with the Company from June 12, 2023 to December 12, 2023. Farel Arya Priguna worked in the capacity of a Macro Analyst in Macro Strategy &amp; Research Department.&rdquo;
-              </p>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="modal-actions modal-actions-between" style="margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--border-subtle);">
-        <div class="evidence-integrity-tag font-mono">
-          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <path d="M8 1l5 2.5v4c0 3.6-2.5 6.7-5 7.5C5.5 14.2 3 11.1 3 7.5v-4L8 1z"/>
-            <path d="M6 8l1.5 1.5L11 6"/>
-          </svg>
-          <span>Verified Institutional Record &bull; 06 Des 2023</span>
-        </div>
-        <button type="button" class="btn-submit" id="done-jpm-btn">Tutup Dokumen</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Mobile Navigation Drawer -->
-  <div class="mobile-nav-drawer" id="mobile-nav-drawer" aria-hidden="true">
-    <div class="mobile-nav-backdrop" id="mobile-nav-backdrop"></div>
-    <div class="mobile-nav-panel">
-      <div class="mobile-nav-header">
-        <a href="index.html#hero" class="brand" aria-label="Almere &amp; Co Beranda">
-          <span class="dot"></span>
-          <span class="brand-text">Almere &amp; Co</span>
-        </a>
-        <button type="button" class="mobile-nav-close" id="mobile-nav-close" aria-label="Tutup menu">&times;</button>
-      </div>
-      <div class="mobile-nav-links">
-        <a href="about.html" class="mobile-nav-item mobile-nav-link-anchor">
-          <div class="m-text">
-            <span class="m-title">Tentang Kami</span>
-            <span class="m-desc">Founder &amp; Co-Founder Almere &amp; Co</span>
-          </div>
-        </a>
-        <a href="research.html" class="mobile-nav-item">
-          <div class="m-text">
-            <span class="m-title">Research</span>
-            <span class="m-desc">Publikasi riset &amp; analisis pasar</span>
-          </div>
-        </a>
-        <button type="button" class="mobile-nav-item" id="mobile-sentinel-btn">
-          <div class="m-text">
-            <div class="m-title-row">
-              <span>Sentinel AI</span>
-              <span class="badge-coming-soon">Coming Soon</span>
-            </div>
-            <span class="m-desc">Daemon monitoring &amp; verifier</span>
-          </div>
-        </button>
-      </div>
-      <div class="mobile-nav-footer">
-        <button type="button" class="cta-pill w-full open-community-modal-trigger">
-          Gabung Komunitas
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <script src="app.js?v=2.7.6"></script>
+  <script>
+    const modal = document.getElementById('jpm-modal');
+    document.getElementById('open-jpm-modal-btn')?.addEventListener('click', () => modal.classList.add('open'));
+    document.getElementById('close-jpm-modal-btn')?.addEventListener('click', () => modal.classList.remove('open'));
+    modal?.addEventListener('click', (e) => { if (e.target === modal) modal.classList.remove('open'); });
+  </script>
 </body>
 </html>

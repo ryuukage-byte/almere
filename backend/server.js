@@ -14,8 +14,10 @@ const fs = require('fs');
 const db = require('../db/index.js');
 const { calculatePortfolio } = require('../lib/portfolio_engine.js');
 const { getMarketPrices } = require('../lib/price_feed.js');
+const { getBitcoinMarkets, getMarketHistory } = require('../lib/polymarket_btc.js');
 
 const PORT = process.env.PORT || 4173;
+let dbConnected = false;
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -36,7 +38,7 @@ const server = http.createServer(async (req, res) => {
 
   // CORS headers
   res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
 
   if (req.method === 'OPTIONS') {
@@ -45,16 +47,74 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
+  // --- API ROUTE: /api/polymarket/bitcoin ---
+  if (reqPath === '/api/polymarket/bitcoin') {
+    try {
+      const searchParams = new URLSearchParams(urlParts[1] || '');
+      const force = searchParams.get('refresh') === '1';
+      const data = await getBitcoinMarkets(force);
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify(data));
+    } catch (err) {
+      console.error('Error fetching Polymarket Bitcoin markets:', err.message);
+      // Fallback to cached snapshot if available
+      const cachePath = path.join(__dirname, '..', 'data', 'polymarket_btc_cache.json');
+      if (fs.existsSync(cachePath)) {
+        res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(fs.readFileSync(cachePath, 'utf8'));
+      } else {
+        res.writeHead(502, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ error: err.message }));
+      }
+    }
+    return;
+  }
+
+  // --- API ROUTE: /api/polymarket/history ---
+  if (reqPath === '/api/polymarket/history') {
+    try {
+      const searchParams = new URLSearchParams(urlParts[1] || '');
+      const tokenId = searchParams.get('token_id') || searchParams.get('tokenId');
+      const range = searchParams.get('range') || '3M';
+      if (!tokenId) {
+        res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ error: 'token_id query parameter is required' }));
+        return;
+      }
+      const data = await getMarketHistory(tokenId, range);
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify(data));
+    } catch (err) {
+      console.error('Error fetching Polymarket history:', err.message);
+      res.writeHead(502, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ error: err.message }));
+    }
+    return;
+  }
+
   // --- API ROUTE: /api/portfolio/summary ---
   if (reqPath === '/api/portfolio/summary') {
     try {
-      const summary = await calculatePortfolio();
-      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
-      res.end(JSON.stringify(summary));
+      if (dbConnected) {
+        const summary = await calculatePortfolio();
+        res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify(summary));
+      } else {
+        const staticPortfolioPath = path.join(__dirname, '..', 'data', 'portfolio.json');
+        const raw = fs.readFileSync(staticPortfolioPath, 'utf8');
+        res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(raw);
+      }
     } catch (err) {
-      console.error('Error calculating portfolio summary:', err);
-      res.writeHead(500, { 'Content-Type': 'application/json; charset=utf-8' });
-      res.end(JSON.stringify({ error: err.message }));
+      console.error('Error calculating portfolio summary:', err.message);
+      const staticPortfolioPath = path.join(__dirname, '..', 'data', 'portfolio.json');
+      if (fs.existsSync(staticPortfolioPath)) {
+        res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(fs.readFileSync(staticPortfolioPath, 'utf8'));
+      } else {
+        res.writeHead(500, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ error: err.message }));
+      }
     }
     return;
   }
@@ -152,9 +212,14 @@ const server = http.createServer(async (req, res) => {
   let filePathStr = reqPath === '/' ? '/index.html' : reqPath;
   if (reqPath === '/about' || reqPath === '/tentang') {
     filePathStr = '/about.html';
-  }
-  if (reqPath === '/research' || reqPath === '/riset') {
-    filePathStr = '/research.html';
+  } else if (
+    reqPath === '/portfolio' ||
+    reqPath === '/research' ||
+    reqPath === '/riset' ||
+    reqPath === '/probability' ||
+    reqPath === '/community'
+  ) {
+    filePathStr = '/index.html';
   }
   const filePath = path.join(__dirname, '..', filePathStr);
   const ext = path.extname(filePath).toLowerCase();
@@ -194,23 +259,19 @@ process.on('SIGTERM', () => {
   server.close(() => process.exit(0));
 });
 
-// Startup sequence: Init DB (with auto-retry on boot/network delay) -> Start HTTP Server
+// Startup sequence: Start HTTP Server immediately, connect DB in background
 async function startApp() {
-  let dbConnected = false;
-  while (!dbConnected) {
-    try {
-      await db.initDatabase();
-      dbConnected = true;
-      console.log('✅ Connected to Neon PostgreSQL Database.');
-    } catch (err) {
-      console.warn(`⚠️ [Database Pending] Menunggu koneksi internet & PostgreSQL (${err.message}). Coba lagi dalam 5 detik...`);
-      await new Promise(resolve => setTimeout(resolve, 5000));
-    }
-  }
-
   server.listen(PORT, '127.0.0.1', () => {
     console.log(`🚀 Almere & Co Server running at http://127.0.0.1:${PORT}`);
   });
+
+  try {
+    await db.initDatabase();
+    dbConnected = true;
+    console.log('✅ Connected to Neon PostgreSQL Database.');
+  } catch (err) {
+    console.warn(`⚠️ [Database Offline Fallback] Serving static portfolio.json (${err.message}).`);
+  }
 }
 
 startApp();

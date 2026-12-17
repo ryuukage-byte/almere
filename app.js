@@ -1,2061 +1,1688 @@
 /**
- * Almere & Co — Interactive Application Logic
- * Implements Currency Switching, High-DPI Historical Portfolio Line Chart,
- * Donut Allocation Interactivity, Real-time Sync Telemetry, and Modals.
+ * ALMERE & CO. — Unified Institutional Web Application (v3.0)
+ * Powers Home, Portfolio, Research (+ Upload Studio), Polymarket Bitcoin Probability, & Community.
  */
 
 (function () {
   'use strict';
 
-  // --- 1. DATA & STATE ---
-  let BASE_HOLDINGS = {};
-  let currentHoldings = [];
-  let BASE_TOTAL_USD = 0;
-  let TOTAL_INVESTED_IDR = 0;
-  let REALIZED_PNL_USD = 0;
-  let REALIZED_PNL_IDR = 0;
+  // =========================================================================
+  // 1. GLOBAL STATE
+  // =========================================================================
+  const state = {
+    activeView: 'portfolio', // Default or routed via path/hash
+    currency: 'IDR',         // 'IDR' (default matching SS2) | 'USD'
+    usdIdrRate: 18412,
+    livePrices: { BTC: 0, HYPE: 0 },
 
-  function renderAumInvested() {
-    const aumValEl = document.getElementById('aum-invested-val');
-    if (!aumValEl) return;
-    const formatted = Math.round(TOTAL_INVESTED_IDR || 0).toLocaleString('en-US', {
-      maximumFractionDigits: 0
-    });
-    aumValEl.textContent = `Rp ${formatted}`;
-  }
+    // Portfolio
+    portfolio: null,
+    pfRange: '1Y',
+    pfTxFilter: 'ALL',
+    pfChartSeries: [],
 
-  const ASSET_THEMES = {
-    HYPE: { icon: 'H', color: '#38ef7d', name: 'Hyperliquid' },
-    BTC: { icon: '₿', color: '#ffffff', name: 'Bitcoin' },
-    ETH: { icon: 'Ξ', color: '#cbd5e1', name: 'Ethereum' },
-    SOL: { icon: '◎', color: '#94a3b8', name: 'Solana' },
-    CASH: { icon: '$', color: '#64748b', name: 'Kas Tunai' },
-    IDR: { icon: 'Rp', color: '#64748b', name: 'Kas Tunai' },
-    USDC: { icon: '$', color: '#94a3b8', name: 'USDC' }
+    // Research
+    papers: [],
+    researchCat: 'All',
+    researchShowAll: false,
+    openPaperId: null,
+
+    // Probability (Polymarket Bitcoin Only)
+    btcMarkets: [],
+    btcEvents: [],
+    selectedMarket: null,
+    probRange: '3M',
+    probHistory: null,
+    probDirFilter: 'all',
+    pickerDirFilter: 'all',
+    pickerSearch: ''
   };
 
-  function getAssetTheme(code) {
-    const c = (code || '').toUpperCase();
-    return ASSET_THEMES[c] || {
-      icon: c.charAt(0) || '◆',
-      color: '#cbd5e1',
-      name: c
-    };
+  const DISCORD_URL = 'https://discord.gg/qMZsw34Qby';
+
+  const COMMUNITY_DISCUSSIONS = [
+    {
+      id: 'fed-caution-markets',
+      category: 'Macro',
+      title: "Fed Signals Caution, What's Next for Markets?",
+      comments: 324,
+      views: '12.4K',
+      timeAgo: '2h ago',
+      image: 'assets/card-fed.jpg',
+      channel: '#macro-research',
+      summary: 'Diskusi mendalam mengenai implikasi sikap hawkish-cautious Federal Reserve terhadap likuiditas dolar AS, yield Treasury 10-tahun, dan aliran modal institusional ke aset berisiko.'
+    },
+    {
+      id: 'btc-2027-bull-or-correction',
+      category: 'Crypto',
+      title: 'Bitcoin in 2027: Bull Run or Another Correction?',
+      comments: 287,
+      views: '10.1K',
+      timeAgo: '5h ago',
+      image: 'assets/card-crypto.jpg',
+      channel: '#btc-probability',
+      summary: 'Membandingkan data probabilitas Polymarket Bitcoin dengan struktur siklus 4 tahun, realized price, dan dinamika arus dana ETF spot menjelang 2027.'
+    },
+    {
+      id: 'geopolitical-tensions-markets',
+      category: 'Geopolitics',
+      title: 'Rising Tensions in Europe: What It Means for Markets',
+      comments: 193,
+      views: '8.7K',
+      timeAgo: '8h ago',
+      image: 'assets/card-geopolitics.jpg',
+      channel: '#market-outlook',
+      summary: 'Evaluasi dampak eskalasi geopolitik terhadap energi, komoditas safe-haven, volatilitas valuta asing, serta pendekatan manajemen risiko portofolio jangka panjang.'
+    }
+  ];
+
+  // =========================================================================
+  // 2. HELPERS
+  // =========================================================================
+  function $(id) {
+    return document.getElementById(id);
   }
 
-  // Supported Currencies: Pure 1:1 Native Parity between USD and IDR
-  const CURRENCIES = {
-    USD: { symbol: '$', rate: 1.0, locale: 'en-US', digits: 0, name: 'Dolar AS' },
-    IDR: { symbol: 'Rp ', rate: 17818, locale: 'id-ID', digits: 0, name: 'Rupiah Indonesia' }
-  };
-
-  let activeCurrencyCode = 'USD';
-  let activeTimeRange = '30D';
-
-  // --- 2. FORMATTING & ODOMETER EASING ENGINE ---
-  // The motion is JS (requestAnimationFrame easing), the type
-  // treatment keeps digits from shifting width as they change.
-  function easeOutExpo(t) {
-    return t === 1 ? 1 : 1 - Math.pow(2, -10 * t);
+  function escapeHtml(str) {
+    if (str === null || str === undefined) return '';
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#039;');
   }
 
-  function formatValue(usdAmount, currencyCode = activeCurrencyCode) {
-    const config = CURRENCIES[currencyCode] || CURRENCIES.USD;
-    const isNegative = typeof usdAmount === 'number' && usdAmount < 0;
-    const absUsd = Math.abs(usdAmount || 0);
-    const converted = absUsd * config.rate;
-    
-    // Formatting with thousands separator
-    const formatted = Math.round(converted).toLocaleString(config.locale, {
-      maximumFractionDigits: config.digits,
-      minimumFractionDigits: config.digits
-    });
-
-    const prefix = isNegative ? '-' : '';
-
-    return {
-      symbol: config.symbol,
-      numberStr: formatted,
-      fullText: `${prefix}${config.symbol}${formatted}`,
-      numericValue: Math.round((usdAmount || 0) * config.rate)
-    };
+  function showToast(msg) {
+    const el = $('app-toast');
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(el._timer);
+    el._timer = setTimeout(() => el.classList.remove('show'), 3000);
   }
 
-  /**
-   * Animates a numerical element using requestAnimationFrame and easeOutExpo.
-   * Tabular-nums keeps character width from shifting during rolling numbers.
-   */
-  function animateOdometer(element, targetNum, config, options = {}) {
-    if (!element) return;
-    const includeSymbol = options.includeSymbol || false;
-    const duration = options.duration || 850;
+  function formatMoney(usdAmount, idrOverride = null, showSign = false) {
+    const isIdr = state.currency === 'IDR';
+    const rawVal = isIdr
+      ? (idrOverride !== null ? idrOverride : (usdAmount || 0) * state.usdIdrRate)
+      : (usdAmount || 0);
+    const sign = rawVal < 0 ? '-' : (showSign && rawVal > 0 ? '+' : '');
+    const abs = Math.abs(rawVal);
 
-    if (element._odometerAnimId) {
-      cancelAnimationFrame(element._odometerAnimId);
-      element._odometerAnimId = null;
+    if (isIdr) {
+      return `${sign}Rp ${Math.round(abs).toLocaleString('en-US')}`;
     }
-
-    // Determine starting number: 0 on initial load, or previous converted value
-    const startNum = typeof element._odometerCurrentVal === 'number' ? element._odometerCurrentVal : 0;
-    const delta = targetNum - startNum;
-    const startTime = performance.now();
-
-    function tick(now) {
-      const elapsed = now - startTime;
-      const progress = Math.min(elapsed / duration, 1);
-      const easedProgress = easeOutExpo(progress);
-      const currentNum = Math.round(startNum + delta * easedProgress);
-
-      element._odometerCurrentVal = currentNum;
-
-      const formatted = currentNum.toLocaleString(config.locale, {
-        maximumFractionDigits: config.digits,
-        minimumFractionDigits: config.digits
-      });
-
-      element.textContent = includeSymbol ? `${config.symbol}${formatted}` : formatted;
-
-      if (progress < 1) {
-        element._odometerAnimId = requestAnimationFrame(tick);
-      } else {
-        element._odometerCurrentVal = targetNum;
-        const finalFormatted = targetNum.toLocaleString(config.locale, {
-          maximumFractionDigits: config.digits,
-          minimumFractionDigits: config.digits
-        });
-        element.textContent = includeSymbol ? `${config.symbol}${finalFormatted}` : finalFormatted;
-        element._odometerAnimId = null;
-      }
-    }
-
-    element._odometerAnimId = requestAnimationFrame(tick);
+    return `${sign}$${abs.toLocaleString('en-US', { minimumFractionDigits: abs < 100 ? 2 : 0, maximumFractionDigits: abs < 100 ? 2 : 0 })}`;
   }
 
-  // --- 3. DOM ELEMENTS ---
-  const mainSymbolEl = document.getElementById('main-curr-symbol');
-  const totalValEl = document.getElementById('portfolio-total-val');
-  const holdingValElements = document.querySelectorAll('.asset-converted-val');
-  const activeCurrencyLabels = document.querySelectorAll('.active-currency-label');
-  const chartStartValEl = document.getElementById('chart-start-val');
-  const chartCurrentValEl = document.getElementById('chart-current-val');
-  const chartGrowthValEl = document.getElementById('chart-growth-val');
-  const timeTabs = document.querySelectorAll('.time-tab');
-
-  // Currency Switch DOM Elements
-  const currencySwitchBtns = document.querySelectorAll('.currency-switch-btn');
-
-  // --- 4. CURRENCY SWITCHING LOGIC ---
-  function updateCurrencyUI(newCode, isInitial = false) {
-    if (liveCryptoPrices && liveCryptoPrices.USD_IDR > 0) {
-      CURRENCIES.IDR.rate = liveCryptoPrices.USD_IDR;
+  function formatCompactMoney(val, isIdr = state.currency === 'IDR') {
+    const abs = Math.abs(val);
+    if (isIdr) {
+      if (abs >= 1e9) return `${(val / 1e9).toFixed(1)}B`;
+      if (abs >= 1e6) return `${Math.round(val / 1e6)}M`;
+      if (abs >= 1e3) return `${Math.round(val / 1e3)}K`;
+      return `${Math.round(val)}`;
     }
-    if (!CURRENCIES[newCode]) return;
-    activeCurrencyCode = newCode;
-    const config = CURRENCIES[newCode];
-
-
-    // Direct 1:1 total calculation without double-conversion rounding
-    let targetTotal = 0;
-    if (newCode === 'IDR') {
-      targetTotal = currentHoldings.reduce((sum, h) => sum + (h.valueIdr || 0), 0);
-      if (targetTotal === 0 && BASE_TOTAL_USD > 0) {
-        targetTotal = Math.round(BASE_TOTAL_USD * config.rate);
-      }
-    } else if (newCode === 'USD') {
-      targetTotal = currentHoldings.reduce((sum, h) => sum + (h.valueUsd || 0), 0);
-      if (targetTotal === 0 && BASE_TOTAL_USD > 0) {
-        targetTotal = BASE_TOTAL_USD;
-      }
-    } else {
-      targetTotal = Math.round(BASE_TOTAL_USD * config.rate);
-    }
-
-    if (mainSymbolEl) mainSymbolEl.textContent = config.symbol;
-    animateOdometer(totalValEl, targetTotal, config, {
-      includeSymbol: false,
-      duration: isInitial ? 1000 : 800
-    });
-
-    // Update holding rows with direct native valuation (1:1 precision)
-    const dynamicHoldingValEls = document.querySelectorAll('.asset-converted-val');
-    dynamicHoldingValEls.forEach(el => {
-      const code = el.getAttribute('data-asset-code');
-      const holding = currentHoldings.find(h => h.code === code);
-      let targetHolding = 0;
-      if (newCode === 'IDR' && holding && typeof holding.valueIdr === 'number') {
-        targetHolding = holding.valueIdr;
-      } else if (newCode === 'USD' && holding && typeof holding.valueUsd === 'number') {
-        targetHolding = holding.valueUsd;
-      } else {
-        const baseUsd = (holding && typeof holding.valueUsd === 'number')
-          ? holding.valueUsd
-          : (parseFloat(el.getAttribute('data-base-usd')) || 0);
-        targetHolding = Math.round(baseUsd * config.rate);
-      }
-      animateOdometer(el, targetHolding, config, {
-        includeSymbol: true,
-        duration: isInitial ? 1000 : 800
-      });
-    });
-
-    // Update active currency text labels
-    activeCurrencyLabels.forEach(el => {
-      el.textContent = newCode;
-    });
-
-    // Update currency switch buttons
-    const currencySwitchBtns = document.querySelectorAll('.currency-switch-btn');
-    currencySwitchBtns.forEach(btn => {
-      const isSelected = btn.getAttribute('data-currency') === newCode;
-      btn.classList.toggle('active', isSelected);
-      btn.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
-    });
-
-    // Refresh chart figures with current currency
-    renderHistoricalChart();
-
-    // Refresh transaction history figures with current currency
-    if (typeof renderTransactions === 'function') {
-      renderTransactions(activeTxFilter);
-    }
-
-    // Refresh Average Asset bar with active currency (USD / IDR)
-    if (typeof renderMarketTicker === 'function') {
-      renderMarketTicker();
-    }
+    if (abs >= 1e6) return `$${(val / 1e6).toFixed(1)}M`;
+    if (abs >= 1e3) return `$${(val / 1e3).toFixed(1)}K`;
+    return `$${Math.round(val)}`;
   }
 
-  // --- CURRENCY SWITCH EVENT LISTENERS ---
-  if (currencySwitchBtns && currencySwitchBtns.length > 0) {
-    currencySwitchBtns.forEach(btn => {
-      btn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const code = btn.getAttribute('data-currency');
-        if (code && code !== activeCurrencyCode) {
-          updateCurrencyUI(code);
+  function formatVolumeUsd(vol) {
+    const n = Number(vol) || 0;
+    if (n >= 1e6) return `$${(n / 1e6).toFixed(2)}M`;
+    if (n >= 1e3) return `$${(n / 1e3).toFixed(1)}K`;
+    return `$${Math.round(n)}`;
+  }
+
+  function formatDateShort(tsSec) {
+    const d = new Date(tsSec * 1000);
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    return `${months[d.getMonth()]} ${d.getDate()}`;
+  }
+
+  function getCardArtwork(category, title) {
+    const t = `${category || ''} ${title || ''}`.toLowerCase();
+    if (t.includes('bitcoin') || t.includes('crypto') || t.includes('hyperliquid') || t.includes('hype')) {
+      return 'assets/card-crypto.jpg';
+    }
+    if (t.includes('geopolit') || t.includes('tension') || t.includes('war') || t.includes('europe')) {
+      return 'assets/card-geopolitics.jpg';
+    }
+    if (t.includes('fed') || t.includes('obligasi') || t.includes('bond') || t.includes('liquidity')) {
+      return 'assets/card-fed.jpg';
+    }
+    return 'assets/card-macro.jpg';
+  }
+
+  // =========================================================================
+  // 3. NAVIGATION & ROUTING
+  // =========================================================================
+  const VALID_VIEWS = ['home', 'portfolio', 'research', 'probability', 'community'];
+
+  function detectInitialView() {
+    const path = window.location.pathname.replace(/^\/+|\/+$/g, '').toLowerCase();
+    if (path === 'research' || path === 'riset') return 'research';
+    if (path === 'probability') return 'probability';
+    if (path === 'community') return 'community';
+    if (path === 'portfolio') return 'portfolio';
+
+    const hash = window.location.hash.replace('#', '').toLowerCase();
+    if (VALID_VIEWS.includes(hash)) return hash;
+
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('paper')) return 'research';
+    if (params.get('view') && VALID_VIEWS.includes(params.get('view'))) return params.get('view');
+
+    return 'portfolio';
+  }
+
+  function navigateTo(view, pushUrl = true) {
+    if (!VALID_VIEWS.includes(view)) view = 'home';
+    state.activeView = view;
+
+    // Toggle sections
+    VALID_VIEWS.forEach(v => {
+      const sec = $(`view-${v}`);
+      if (sec) sec.classList.toggle('active', v === view);
+    });
+
+    // Update all nav triggers (desktop, mobile bottom, drawer)
+    document.querySelectorAll('[data-nav]').forEach(el => {
+      if (el.classList.contains('brand-wordmark') || el.classList.contains('btn-outline-gold') || el.classList.contains('section-link') || el.classList.contains('home-pillar-card')) return;
+      el.classList.toggle('active', el.dataset.nav === view);
+    });
+
+    closeDrawer();
+
+    if (pushUrl) {
+      try {
+        const targetHash = `#${view}`;
+        if (window.location.hash !== targetHash) {
+          history.pushState({ view }, '', targetHash);
         }
-      });
-    });
-  }
-
-  const currencySwitchContainer = document.getElementById('currency-switch');
-  if (currencySwitchContainer) {
-    currencySwitchContainer.addEventListener('click', (e) => {
-      if (e.target.closest('.currency-switch-btn')) return;
-      const nextCode = activeCurrencyCode === 'USD' ? 'IDR' : 'USD';
-      updateCurrencyUI(nextCode);
-    });
-  }
-
-  // --- 5. HISTORICAL CHART GENERATION & RENDERING ---
-  const canvas = document.getElementById('portfolioChart');
-  const ctx = canvas ? canvas.getContext('2d') : null;
-  const chartTooltip = document.getElementById('chartTooltip');
-
-  // Base Historical Datasets (authentic baseline calculated from ledger transactions & Hyperliquid candles)
-  let HISTORICAL_PROFILES = {
-    '7D': {
-      days: 7,
-      startUsd: 1125,
-      dataPoints: [1125, 1058, 1059, 1058, 1039, 1047, 1022, 1025],
-      labels: ['4 Nov', '5 Nov', '6 Nov', '7 Nov', '8 Nov', '9 Nov', '10 Nov', 'Hari ini']
-    },
-    '30D': {
-      days: 30,
-      startUsd: 1135,
-      dataPoints: [
-        1135, 1152, 1133, 1142, 1131, 1125, 1134, 1133, 1148, 1161,
-        1123, 1120, 1115, 1106, 1110, 1125, 1129, 1105, 1100, 1098,
-        1108, 1082, 1091, 1125, 1058, 1059, 1058, 1039, 1047, 1022, 1025
-      ],
-      labels: [
-        '12 Okt', '13 Okt', '14 Okt', '15 Okt', '16 Okt', '17 Okt', '18 Okt', '19 Okt', '20 Okt', '21 Okt',
-        '22 Okt', '23 Okt', '24 Okt', '25 Okt', '26 Okt', '27 Okt', '28 Okt', '29 Okt', '30 Okt', '31 Okt',
-        '1 Nov', '2 Nov', '3 Nov', '4 Nov', '5 Nov', '6 Nov', '7 Nov', '8 Nov', '9 Nov', '10 Nov', 'Hari ini'
-      ]
-    },
-    '90D': {
-      days: 90,
-      startUsd: 1117,
-      dataPoints: [
-        0, 0, 0, 0, 0, 0, 0, 504, 549, 583, 567, 561, 576, 542,
-        1135, 1131, 1148, 1115, 1129, 1108, 1058, 1047, 1025
-      ],
-      labels: [
-        '13 Agu', '17 Agu', '21 Agu', '25 Agu', '29 Agu', '2 Sep', '6 Sep', '10 Sep', '15 Sep', '18 Sep',
-        '22 Sep', '26 Sep', '30 Sep', '4 Okt', '8 Okt', '12 Okt', '16 Okt', '20 Okt', '24 Okt', '28 Okt',
-        '1 Nov', '5 Nov', '9 Nov', 'Hari ini'
-      ]
-    },
-    '1Y': {
-      days: 365,
-      startUsd: 1117,
-      dataPoints: [
-        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-        504, 567, 556, 1134, 1105, 1047, 1025
-      ],
-      labels: [
-        '11 Nov 25', '22 Nov', '3 Des', '14 Des', '25 Des', '5 Jan 26', '16 Jan', '27 Jan', '7 Feb', '18 Feb',
-        '1 Mar', '12 Mar', '23 Mar', '3 Apr', '14 Apr', '25 Apr', '6 Mei', '17 Mei', '28 Mei', '8 Jun',
-        '19 Jun', '30 Jun', '11 Jul', '22 Jul', '2 Agu', '13 Agu', '24 Agu', '4 Sep', '15 Sep', '26 Sep',
-        '7 Okt', '18 Okt', '29 Okt', '9 Nov', 'Hari ini'
-      ]
+      } catch (_) {}
     }
-  };
 
-  let chartPointsCache = [];
+    window.scrollTo({ top: 0, behavior: 'instant' });
 
-  function renderHistoricalChart() {
-    if (!canvas || !ctx) return;
-
-    if (BASE_TOTAL_USD === 0) {
-      const zeroFmt = formatValue(0);
-      if (chartStartValEl) chartStartValEl.textContent = zeroFmt.fullText;
-      if (chartCurrentValEl) chartCurrentValEl.textContent = zeroFmt.fullText;
-      if (chartGrowthValEl) {
-        chartGrowthValEl.textContent = `0.0% (${zeroFmt.fullText})`;
-        chartGrowthValEl.className = 'stat-num badge-mono';
+    // Redraw canvases once visible so dimensions are accurate
+    requestAnimationFrame(() => {
+      if (view === 'portfolio') drawPortfolioChart();
+      if (view === 'probability') {
+        drawProbabilityChart();
+        drawProbabilitySparkline();
       }
+    });
+  }
 
-      const rect = canvas.getBoundingClientRect();
-      if (!rect.width || rect.width <= 0) return;
-      const dpr = window.devicePixelRatio || 1;
-      canvas.width = rect.width * dpr;
-      canvas.height = rect.height * dpr;
-      ctx.scale(dpr, dpr);
-      const width = rect.width;
-      const height = rect.height;
-      ctx.clearRect(0, 0, width, height);
+  // =========================================================================
+  // 4. MODALS & DRAWER CONTROLS
+  // =========================================================================
+  function openModal(id) {
+    const el = $(id);
+    if (!el) return;
+    el.classList.add('open');
+    el.setAttribute('aria-hidden', 'false');
+    document.body.style.overflow = 'hidden';
+  }
 
-      const padBottom = 40;
-      const padLeft = 20;
-      const padRight = 20;
-      const yZero = height - padBottom;
+  function closeModal(id) {
+    const el = $(id);
+    if (!el) return;
+    el.classList.remove('open');
+    el.setAttribute('aria-hidden', 'true');
+    document.body.style.overflow = '';
+  }
 
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.15)';
-      ctx.lineWidth = 1.5;
-      ctx.setLineDash([6, 6]);
+  function openDrawer() {
+    const d = $('menu-drawer');
+    if (!d) return;
+    d.classList.add('open');
+    d.setAttribute('aria-hidden', 'false');
+  }
+
+  function closeDrawer() {
+    const d = $('menu-drawer');
+    if (!d) return;
+    d.classList.remove('open');
+    d.setAttribute('aria-hidden', 'true');
+  }
+
+  // =========================================================================
+  // 5. PORTFOLIO DATA, LIVE PRICES & CANVAS CHART (SS 2)
+  // =========================================================================
+  async function loadPortfolioData() {
+    let data = null;
+    try {
+      const res = await fetch('/api/portfolio/summary?v=' + Date.now());
+      if (res.ok) data = await res.json();
+    } catch (_) {}
+
+    if (!data) {
+      try {
+        const res = await fetch('data/portfolio.json?v=' + Date.now());
+        if (res.ok) data = await res.json();
+      } catch (_) {}
+    }
+
+    if (!data) return;
+
+    state.portfolio = data;
+    if (data.usdIdrRate && data.usdIdrRate > 10000) {
+      state.usdIdrRate = data.usdIdrRate;
+    }
+    if (data.marketPrices) {
+      if (data.marketPrices.BTC?.usd) state.livePrices.BTC = data.marketPrices.BTC.usd;
+      if (data.marketPrices.HYPE?.usd) state.livePrices.HYPE = data.marketPrices.HYPE.usd;
+    }
+
+    renderPortfolioUI();
+    fetchLiveMarketTickers();
+  }
+
+  async function fetchLiveMarketTickers() {
+    // 1. Live FX USD/IDR
+    try {
+      const fxRes = await fetch('https://open.er-api.com/v6/latest/USD', { signal: AbortSignal.timeout(4000) });
+      if (fxRes.ok) {
+        const fx = await fxRes.json();
+        if (fx?.rates?.IDR > 10000) state.usdIdrRate = Math.round(fx.rates.IDR);
+      }
+    } catch (_) {}
+
+    // 2. Live Hyperliquid L1 official mid prices (BTC & HYPE)
+    try {
+      const hlRes = await fetch('https://api.hyperliquid.xyz/info', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ type: 'allMids' }),
+        signal: AbortSignal.timeout(4000)
+      });
+      if (hlRes.ok) {
+        const mids = await hlRes.json();
+        if (mids.BTC) state.livePrices.BTC = parseFloat(mids.BTC);
+        if (mids.HYPE) state.livePrices.HYPE = parseFloat(mids.HYPE);
+      }
+    } catch (_) {}
+
+    // Recompute live portfolio valuations with updated spot prices
+    if (state.portfolio && Array.isArray(state.portfolio.holdings)) {
+      let totalUsd = 0;
+      state.portfolio.holdings.forEach(h => {
+        const liveUsd = state.livePrices[h.code] || h.currentPriceUsd;
+        if (liveUsd > 0) {
+          h.currentPriceUsd = liveUsd;
+          h.currentPriceIdr = Math.round(liveUsd * state.usdIdrRate);
+          h.valueUsd = h.quantity * liveUsd;
+          h.valueIdr = Math.round(h.valueUsd * state.usdIdrRate);
+          h.unrealizedPnlIdr = h.valueIdr - (h.totalCostIdr || 0);
+          h.unrealizedPnlUsd = h.unrealizedPnlIdr / state.usdIdrRate;
+          h.unrealizedPnlPct = h.totalCostIdr > 0 ? (h.unrealizedPnlIdr / h.totalCostIdr) * 100 : 0;
+        }
+        totalUsd += h.valueUsd || 0;
+      });
+
+      if (totalUsd > 0) {
+        state.portfolio.totalValuationUsd = totalUsd;
+        state.portfolio.totalValuationIdr = Math.round(totalUsd * state.usdIdrRate);
+        state.portfolio.holdings.forEach(h => {
+          h.allocationPct = parseFloat(((h.valueUsd / totalUsd) * 100).toFixed(2));
+        });
+      }
+    }
+
+    if (state.livePrices.BTC > 0 && $('home-live-btc')) {
+      $('home-live-btc').textContent = `BTC $${Math.round(state.livePrices.BTC).toLocaleString('en-US')} · Live`;
+    }
+
+    renderPortfolioUI();
+  }
+
+  function renderPortfolioUI() {
+    const pf = state.portfolio;
+    if (!pf) return;
+
+    const totalUsd = pf.totalValuationUsd || 0;
+    const totalIdr = pf.totalValuationIdr || Math.round(totalUsd * state.usdIdrRate);
+    const contribIdr = pf.totalInvestedIdr || 0;
+    const contribUsd = contribIdr / state.usdIdrRate;
+    const realizedIdr = pf.realizedPnlIdr || 0;
+    const realizedUsd = pf.realizedPnlUsd || (realizedIdr / state.usdIdrRate);
+
+    const unrealizedIdr = totalIdr - contribIdr;
+    const unrealizedUsd = totalUsd - contribUsd;
+    const unrealizedPct = contribIdr > 0 ? (unrealizedIdr / contribIdr) * 100 : 0;
+    const realizedPct = contribIdr > 0 ? (realizedIdr / contribIdr) * 100 : 0;
+
+    // Top 3 KPI Cards
+    $('pf-val-display').textContent = formatMoney(totalUsd, totalIdr);
+    $('pf-contrib-display').textContent = formatMoney(contribUsd, contribIdr);
+
+    const deltaEl = $('pf-val-delta');
+    const isUp = unrealizedPct >= 0;
+    deltaEl.className = `kpi-mini-delta tabular ${isUp ? 'delta-up' : 'delta-down'}`;
+    deltaEl.textContent = `${isUp ? '▲' : '▼'} ${isUp ? '+' : ''}${unrealizedPct.toFixed(2)}%`;
+
+    $('pf-realized-pct').textContent = `${realizedPct >= 0 ? '+' : ''}${realizedPct.toFixed(2)}%`;
+    $('pf-realized-sub').textContent = formatMoney(realizedUsd, realizedIdr, true);
+
+    // Home KPI sync
+    if ($('home-kpi-portfolio')) {
+      $('home-kpi-portfolio').textContent = formatMoney(totalUsd, totalIdr);
+      $('home-kpi-portfolio-sub').textContent = `BTC & HYPE · ${isUp ? '+' : ''}${unrealizedPct.toFixed(1)}% vs cost`;
+    }
+
+    // Portfolio Summary Card
+    const unEl = $('pf-summary-unrealized');
+    unEl.textContent = formatMoney(unrealizedUsd, unrealizedIdr, true);
+    unEl.className = `summary-col-val tabular ${unrealizedIdr >= 0 ? 'delta-up' : 'delta-down'}`;
+
+    const unPctEl = $('pf-summary-unrealized-pct');
+    unPctEl.textContent = `(${unrealizedPct >= 0 ? '+' : ''}${unrealizedPct.toFixed(2)}%)`;
+    unPctEl.className = `summary-col-sub tabular ${unrealizedIdr >= 0 ? 'delta-up' : 'delta-down'}`;
+
+    $('pf-summary-realized').textContent = formatMoney(realizedUsd, realizedIdr, true);
+    $('pf-summary-realized-pct').textContent = `(${realizedPct >= 0 ? '+' : ''}${realizedPct.toFixed(2)}%)`;
+    $('pf-summary-contrib').textContent = formatMoney(contribUsd, contribIdr);
+    $('pf-summary-rate').textContent = `1 USD = Rp ${state.usdIdrRate.toLocaleString('en-US')}`;
+
+    // Asset Allocation Donut + List
+    renderAllocationDonut(pf.holdings || []);
+
+    // Detailed Holdings & Ledger
+    renderHoldingsDetail(pf.holdings || []);
+    renderLedgerTable(pf.transactions || []);
+
+    // Performance Chart
+    drawPortfolioChart();
+  }
+
+  function renderAllocationDonut(holdings) {
+    const svg = $('pf-donut-svg');
+    const listEl = $('pf-allocation-list');
+    if (!svg || !listEl) return;
+
+    const palette = ['#c9a96e', '#6f6c66', '#9b865c', '#4b4945'];
+    const radius = 46;
+    const circumference = 2 * Math.PI * radius;
+
+    let offset = 0;
+    let circles = `<circle cx="60" cy="60" r="${radius}" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="13"></circle>`;
+
+    const sorted = [...holdings].sort((a, b) => (b.allocationPct || 0) - (a.allocationPct || 0));
+    if (sorted[0]) {
+      $('pf-donut-pct').textContent = `${Math.round(sorted[0].allocationPct || 0)}%`;
+      $('pf-donut-sym').textContent = sorted[0].code;
+    }
+
+    let rowsHtml = '';
+    let totalPct = 0;
+
+    sorted.forEach((h, idx) => {
+      const pct = Number(h.allocationPct) || 0;
+      totalPct += pct;
+      const color = palette[idx % palette.length];
+      const segLen = (pct / 100) * circumference;
+
+      circles += `<circle cx="60" cy="60" r="${radius}" fill="none" stroke="${color}" stroke-width="13" stroke-dasharray="${segLen.toFixed(2)} ${(circumference - segLen).toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}" stroke-linecap="butt"></circle>`;
+      offset += segLen;
+
+      rowsHtml += `
+        <div class="allocation-row">
+          <span class="allocation-name-wrap">
+            <span class="allocation-dot" style="background:${color};"></span>
+            <span class="allocation-name">${escapeHtml(h.name)} (${escapeHtml(h.code)})</span>
+          </span>
+          <span class="allocation-pct tabular">${pct.toFixed(2)}%</span>
+        </div>`;
+    });
+
+    rowsHtml += `
+      <div class="allocation-total-row">
+        <span>Total</span>
+        <span class="tabular">${Math.min(100, totalPct).toFixed(2)}%</span>
+      </div>`;
+
+    svg.innerHTML = circles;
+    listEl.innerHTML = rowsHtml;
+  }
+
+  function renderHoldingsDetail(holdings) {
+    const grid = $('pf-holdings-grid');
+    if (!grid) return;
+
+    if (!holdings.length) {
+      grid.innerHTML = '<p style="color:var(--text-muted); font-size:0.85rem;">No active holdings recorded.</p>';
+      return;
+    }
+
+    grid.innerHTML = holdings.map(h => {
+      const up = (h.unrealizedPnlIdr || 0) >= 0;
+      return `
+        <div class="holding-detail-card">
+          <div class="holding-detail-head">
+            <div class="holding-badge-left">
+              <div class="holding-avatar">${h.code === 'BTC' ? '₿' : escapeHtml(h.code.slice(0, 1))}</div>
+              <div>
+                <div style="font-weight:600; font-size:0.92rem;">${escapeHtml(h.name)} <span style="color:var(--text-muted); font-weight:400;">${escapeHtml(h.code)}</span></div>
+                <div class="font-mono" style="font-size:0.74rem; color:var(--text-secondary);">${escapeHtml(h.unitsText || (h.quantity + ' ' + h.code))}</div>
+              </div>
+            </div>
+            <div style="text-align:right;">
+              <div class="tabular" style="font-weight:600; font-size:0.95rem;">${formatMoney(h.valueUsd, h.valueIdr)}</div>
+              <div class="tabular ${up ? 'delta-up' : 'delta-down'}" style="font-size:0.74rem;">${up ? '+' : ''}${(h.unrealizedPnlPct || 0).toFixed(2)}%</div>
+            </div>
+          </div>
+          <div class="holding-metrics-row tabular">
+            <div>
+              <div class="holding-metric-lbl">Avg Entry Price</div>
+              <div>${formatMoney(h.avgBuyPriceUsd, h.avgBuyPriceIdr)}</div>
+            </div>
+            <div>
+              <div class="holding-metric-lbl">Live Spot Price</div>
+              <div>${formatMoney(h.currentPriceUsd, h.currentPriceIdr)}</div>
+            </div>
+            <div>
+              <div class="holding-metric-lbl">Cost Basis</div>
+              <div>${formatMoney(h.totalCostUsd, h.totalCostIdr)}</div>
+            </div>
+            <div>
+              <div class="holding-metric-lbl">Unrealized P&amp;L</div>
+              <div class="${up ? 'delta-up' : 'delta-down'}">${formatMoney(h.unrealizedPnlUsd, h.unrealizedPnlIdr, true)}</div>
+            </div>
+          </div>
+        </div>`;
+    }).join('');
+  }
+
+  function renderLedgerTable(transactions) {
+    const tbody = $('pf-ledger-tbody');
+    if (!tbody) return;
+
+    const filtered = state.pfTxFilter === 'ALL'
+      ? transactions
+      : transactions.filter(t => (t.type || '').toUpperCase() === state.pfTxFilter);
+
+    if (!filtered.length) {
+      tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:20px; color:var(--text-muted);">No transactions in this category.</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = filtered.slice(0, 25).map(tx => {
+      const dateStr = tx.timestamp ? new Date(tx.timestamp).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) : '—';
+      const type = (tx.type || 'BUY').toUpperCase();
+      const amountIdr = Number(tx.amountIdr) || 0;
+      const rateIdr = Number(tx.rateIdr) || 0;
+      return `
+        <tr>
+          <td class="tabular">${escapeHtml(dateStr)}</td>
+          <td><span class="tx-type-badge ${type}">${type}</span></td>
+          <td style="color:var(--text-primary); font-weight:500;">${escapeHtml(tx.asset || '—')}</td>
+          <td class="font-mono tabular">${Number(tx.quantity || 0).toLocaleString('en-US', { maximumFractionDigits: 6 })}</td>
+          <td class="tabular">${formatMoney(rateIdr / state.usdIdrRate, rateIdr)}</td>
+          <td class="tabular" style="color:var(--text-primary);">${formatMoney(amountIdr / state.usdIdrRate, amountIdr)}</td>
+          <td class="font-mono" style="font-size:0.72rem; color:var(--text-muted);">${escapeHtml(tx.referenceId || '—')}</td>
+        </tr>`;
+    }).join('');
+  }
+
+  function getPortfolioSeries(range) {
+    const pf = state.portfolio;
+    const histObj = pf && (pf.historical || pf.history);
+    if (!histObj) return { labels: [], values: [] };
+
+    // Map 1M -> 30D, 3M -> 90D, 6M -> 1Y slice, 1Y -> 1Y
+    let bucket = histObj['1Y'] || histObj['90D'] || histObj['30D'] || histObj['7D'];
+    if (range === '1M' && histObj['30D']) bucket = histObj['30D'];
+    else if (range === '3M' && histObj['90D']) bucket = histObj['90D'];
+
+    const rawPts = Array.isArray(bucket?.dataPoints) ? [...bucket.dataPoints] : [];
+    const rawLabels = Array.isArray(bucket?.labels) ? [...bucket.labels] : [];
+
+    // Strip leading zeros for cleaner growth curve while preserving latest live valuation
+    let firstNonZero = rawPts.findIndex(v => v > 0);
+    if (firstNonZero < 0) firstNonZero = 0;
+
+    let pts = rawPts.slice(Math.max(0, firstNonZero - 1));
+    let labels = rawLabels.slice(Math.max(0, firstNonZero - 1));
+
+    if (range === '6M' && pts.length > 14) {
+      pts = pts.slice(-14);
+      labels = labels.slice(-14);
+    }
+
+    // Update last point with live calculated total
+    if (pts.length > 0 && pf.totalValuationUsd > 0) {
+      pts[pts.length - 1] = pf.totalValuationUsd;
+    }
+
+    const mult = state.currency === 'IDR' ? state.usdIdrRate : 1;
+    const values = pts.map(v => v * mult);
+    return { labels, values };
+  }
+
+  function drawLineAreaChart(canvas, options) {
+    if (!canvas) return;
+    const rect = canvas.getBoundingClientRect();
+    if (rect.width < 20 || rect.height < 20) return;
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(rect.width * dpr);
+    canvas.height = Math.round(rect.height * dpr);
+
+    const ctx = canvas.getContext('2d');
+    ctx.scale(dpr, dpr);
+
+    const W = rect.width;
+    const H = rect.height;
+    const pad = { top: 26, right: 16, bottom: 28, left: 48 };
+    const plotW = W - pad.left - pad.right;
+    const plotH = H - pad.top - pad.bottom;
+
+    ctx.clearRect(0, 0, W, H);
+
+    const { values, labels, minVal, maxVal, yFormatter, lineColor, areaTopColor, glowColor, hoverIndex } = options;
+    if (!values || values.length < 2) {
+      ctx.fillStyle = 'rgba(255,255,255,0.35)';
+      ctx.font = '12px Inter, sans-serif';
+      ctx.fillText('Loading market series...', pad.left, H / 2);
+      return;
+    }
+
+    const lo = minVal !== undefined ? minVal : Math.min(...values) * 0.9;
+    const hi = maxVal !== undefined ? maxVal : Math.max(...values) * 1.12 || 1;
+    const span = Math.max(hi - lo, 0.001);
+
+    const getX = (i) => pad.left + (i / (values.length - 1)) * plotW;
+    const getY = (v) => pad.top + plotH - ((v - lo) / span) * plotH;
+
+    // Horizontal grid lines + Y-axis labels
+    const ticks = options.yTicks || [lo, lo + span * 0.33, lo + span * 0.66, hi];
+    ctx.font = '11px Inter, sans-serif';
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+
+    ticks.forEach(tv => {
+      const y = getY(tv);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.065)';
+      ctx.lineWidth = 1;
       ctx.beginPath();
-      ctx.moveTo(padLeft, yZero);
-      ctx.lineTo(width - padRight, yZero);
+      ctx.moveTo(pad.left, y);
+      ctx.lineTo(W - pad.right, y);
+      ctx.stroke();
+
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.42)';
+      ctx.fillText(yFormatter(tv), pad.left - 8, y);
+    });
+
+    // Subtle vertical grid lines & X labels (4 evenly spaced)
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    const xCount = 4;
+    for (let k = 0; k < xCount; k++) {
+      const idx = Math.round((k / (xCount - 1)) * (values.length - 1));
+      const x = getX(idx);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.04)';
+      ctx.beginPath();
+      ctx.moveTo(x, pad.top);
+      ctx.lineTo(x, pad.top + plotH);
+      ctx.stroke();
+
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.42)';
+      const lbl = labels[idx] || '';
+      const alignX = k === 0 ? Math.max(x, pad.left + 16) : (k === xCount - 1 ? Math.min(x, W - pad.right - 16) : x);
+      ctx.fillText(lbl, alignX, pad.top + plotH + 10);
+    }
+
+    // Area gradient fill
+    const grad = ctx.createLinearGradient(0, pad.top, 0, pad.top + plotH);
+    grad.addColorStop(0, areaTopColor);
+    grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+
+    ctx.beginPath();
+    values.forEach((v, i) => {
+      const x = getX(i);
+      const y = getY(v);
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    });
+    ctx.lineTo(getX(values.length - 1), pad.top + plotH);
+    ctx.lineTo(getX(0), pad.top + plotH);
+    ctx.closePath();
+    ctx.fillStyle = grad;
+    ctx.fill();
+
+    // Main line stroke
+    ctx.beginPath();
+    values.forEach((v, i) => {
+      const x = getX(i);
+      const y = getY(v);
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    });
+    ctx.strokeStyle = lineColor;
+    ctx.lineWidth = 2;
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.stroke();
+
+    // Glowing endpoint dot
+    const lastIdx = values.length - 1;
+    const lx = getX(lastIdx);
+    const ly = getY(values[lastIdx]);
+    const glow = ctx.createRadialGradient(lx, ly, 1, lx, ly, 12);
+    glow.addColorStop(0, glowColor);
+    glow.addColorStop(1, 'rgba(201, 169, 110, 0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(lx, ly, 12, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#fff5dc';
+    ctx.beginPath();
+    ctx.arc(lx, ly, 3.6, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Interactive Hover Crosshair
+    if (hoverIndex !== undefined && hoverIndex !== null && hoverIndex >= 0 && hoverIndex < values.length) {
+      const hx = getX(hoverIndex);
+      const hy = getY(values[hoverIndex]);
+      ctx.strokeStyle = 'rgba(201, 169, 110, 0.45)';
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath();
+      ctx.moveTo(hx, pad.top);
+      ctx.lineTo(hx, pad.top + plotH);
       ctx.stroke();
       ctx.setLineDash([]);
 
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
-      ctx.font = '12px Inter, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('Belum ada transaksi historis di ledger (Saldo 0)', width / 2, height / 2);
-      chartPointsCache = [];
+      ctx.fillStyle = '#c9a96e';
+      ctx.beginPath();
+      ctx.arc(hx, hy, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  function drawPortfolioChart(hoverIndex = null) {
+    const canvas = $('portfolio-chart');
+    const { labels, values } = getPortfolioSeries(state.pfRange);
+    state.pfChartSeries = { labels, values };
+
+    const pf = state.portfolio;
+    if (pf && $('pf-chart-pill')) {
+      $('pf-chart-pill').textContent = formatMoney(pf.totalValuationUsd, pf.totalValuationIdr);
+    }
+
+    const maxV = Math.max(...values, 1);
+    const minV = Math.max(0, Math.min(...values) * 0.75);
+
+    drawLineAreaChart(canvas, {
+      values,
+      labels,
+      minVal: minV,
+      maxVal: maxV * 1.15,
+      yFormatter: (v) => formatCompactMoney(v),
+      lineColor: '#d4b886',
+      areaTopColor: 'rgba(201, 169, 110, 0.24)',
+      glowColor: 'rgba(226, 201, 151, 0.85)',
+      hoverIndex
+    });
+  }
+
+  function bindCanvasHover(canvasId, tooltipId, getSeriesFn, drawFn, formatTooltipFn) {
+    const canvas = $(canvasId);
+    const tip = $(tooltipId);
+    if (!canvas || !tip) return;
+
+    const handleMove = (clientX) => {
+      const { labels, values } = getSeriesFn();
+      if (!values || values.length < 2) return;
+      const rect = canvas.getBoundingClientRect();
+      const padLeft = 48;
+      const padRight = 16;
+      const relX = Math.max(0, Math.min(rect.width - padLeft - padRight, clientX - rect.left - padLeft));
+      const ratio = relX / Math.max(1, rect.width - padLeft - padRight);
+      const idx = Math.round(ratio * (values.length - 1));
+      drawFn(idx);
+      tip.textContent = formatTooltipFn(labels[idx], values[idx]);
+      tip.classList.add('visible');
+    };
+
+    const handleLeave = () => {
+      drawFn(null);
+      tip.classList.remove('visible');
+    };
+
+    canvas.addEventListener('mousemove', e => handleMove(e.clientX));
+    canvas.addEventListener('mouseleave', handleLeave);
+    canvas.addEventListener('touchstart', e => { if (e.touches[0]) handleMove(e.touches[0].clientX); }, { passive: true });
+    canvas.addEventListener('touchmove', e => { if (e.touches[0]) handleMove(e.touches[0].clientX); }, { passive: true });
+    canvas.addEventListener('touchend', handleLeave);
+  }
+
+  // =========================================================================
+  // 6. RESEARCH VIEW + UPLOAD STUDIO + PAPER READER (SS 1)
+  // =========================================================================
+  async function loadResearchPapers() {
+    let basePapers = [];
+    try {
+      const res = await fetch('/api/research?v=' + Date.now());
+      if (res.ok) basePapers = await res.json();
+    } catch (_) {}
+
+    if (!basePapers.length) {
+      try {
+        const res = await fetch('data/research_papers.json?v=' + Date.now());
+        if (res.ok) basePapers = await res.json();
+      } catch (_) {}
+    }
+
+    // Merge user-uploaded custom papers from localStorage
+    let custom = [];
+    try {
+      const raw = localStorage.getItem('almere_custom_research_papers');
+      if (raw) custom = JSON.parse(raw);
+    } catch (_) {}
+
+    const mergedMap = new Map();
+    [...custom, ...basePapers].forEach(p => {
+      if (p && p.id && !mergedMap.has(p.id)) {
+        mergedMap.set(p.id, p);
+      }
+    });
+
+    state.papers = Array.from(mergedMap.values()).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+
+    if ($('home-kpi-research')) {
+      $('home-kpi-research').textContent = `${state.papers.length} Papers`;
+    }
+
+    renderResearchCards();
+    renderHomeResearchPreview();
+
+    // Support deep link ?paper=slug
+    const params = new URLSearchParams(window.location.search);
+    const deepSlug = params.get('paper');
+    if (deepSlug) {
+      const found = state.papers.find(p => p.id === deepSlug || p.slug === deepSlug);
+      if (found) openPaperReader(found.id);
+    }
+  }
+
+  function buildResearchCardHtml(paper) {
+    const bg = paper.coverImage || getCardArtwork(paper.category, paper.title);
+    const cat = (paper.category || 'Macro').toUpperCase();
+    return `
+      <button type="button" class="editorial-card" data-open-paper="${escapeHtml(paper.id)}">
+        <div class="editorial-card-bg" style="background-image:url('${escapeHtml(bg)}');"></div>
+        <div class="editorial-card-scrim"></div>
+        <div class="editorial-card-content">
+          <span class="category-badge">${escapeHtml(cat)}</span>
+          <h3 class="editorial-card-title">${escapeHtml(paper.title)}</h3>
+          <div class="editorial-card-footer">
+            <div class="editorial-meta">
+              <span class="editorial-meta-item">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="3" width="12" height="11" rx="2"/><path d="M5 1.5v3M11 1.5v3M2 6.5h12"/></svg>
+                ${escapeHtml(paper.date || '2026')}
+              </span>
+              <span>&middot;</span>
+              <span class="editorial-meta-item">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="6"/><path d="M8 4.8V8l2.2 1.4"/></svg>
+                ${escapeHtml(paper.readTime || '8 min read')}
+              </span>
+            </div>
+            <span class="arrow-circle" aria-hidden="true">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 8h10M9 4l4 4-4 4"/></svg>
+            </span>
+          </div>
+        </div>
+      </button>`;
+  }
+
+  function renderResearchCards() {
+    const grid = $('research-cards-grid');
+    if (!grid) return;
+
+    const filtered = state.researchCat === 'All'
+      ? state.papers
+      : state.papers.filter(p => {
+          const cat = (p.category || '').toLowerCase();
+          const title = (p.title || '').toLowerCase();
+          const want = state.researchCat.toLowerCase();
+          if (want === 'crypto') return cat === 'crypto' || title.includes('bitcoin') || title.includes('hyperliquid');
+          return cat === want;
+        });
+
+    const visible = state.researchShowAll ? filtered : filtered.slice(0, 4);
+
+    if (!visible.length) {
+      grid.innerHTML = `<div class="lux-card" style="grid-column:1/-1; text-align:center; padding:34px; color:var(--text-secondary);">Belum ada riset pada kategori <strong>${escapeHtml(state.researchCat)}</strong>. Klik <strong>+ Upload Research</strong> untuk menerbitkan riset baru.</div>`;
+    } else {
+      grid.innerHTML = visible.map(buildResearchCardHtml).join('');
+    }
+
+    if ($('research-view-all-label')) {
+      $('research-view-all-label').textContent = state.researchShowAll ? 'Show Less' : `View All (${filtered.length})`;
+    }
+  }
+
+  function renderHomeResearchPreview() {
+    const wrap = $('home-research-preview');
+    if (!wrap) return;
+    wrap.innerHTML = state.papers.slice(0, 2).map(buildResearchCardHtml).join('');
+  }
+
+  function openPaperReader(paperId) {
+    const paper = state.papers.find(p => p.id === paperId || p.slug === paperId);
+    if (!paper) return;
+
+    state.openPaperId = paper.id;
+    $('reader-category').textContent = (paper.category || 'MACRO').toUpperCase();
+    $('reader-date').textContent = paper.date || '';
+    $('reader-readtime').textContent = paper.readTime || '8 min read';
+    $('reader-title').textContent = paper.title || '';
+    $('reader-subtitle').textContent = paper.subtitle || '';
+    $('reader-abstract').textContent = paper.abstract || 'No executive summary provided.';
+
+    const pdfBtn = $('reader-pdf-btn');
+    if (paper.pdfUrl) {
+      pdfBtn.href = paper.pdfUrl;
+      pdfBtn.style.display = 'inline-flex';
+    } else {
+      pdfBtn.style.display = 'none';
+    }
+
+    const tkBox = $('reader-takeaways-box');
+    const tkList = $('reader-takeaways');
+    if (Array.isArray(paper.keyTakeaways) && paper.keyTakeaways.length) {
+      tkBox.style.display = 'block';
+      tkList.innerHTML = paper.keyTakeaways.map(item => `<li>${escapeHtml(item)}</li>`).join('');
+    } else {
+      tkBox.style.display = 'none';
+    }
+
+    const bodyEl = $('reader-body');
+    if (Array.isArray(paper.sections) && paper.sections.length) {
+      bodyEl.innerHTML = paper.sections.map(sec => {
+        const contentHtml = typeof sec.content === 'string'
+          ? (sec.content.trim().startsWith('<') ? sec.content : `<p>${escapeHtml(sec.content).replace(/\n\n/g, '</p><p>')}</p>`)
+          : '';
+        return `
+          <div class="paper-section-block">
+            <h2>${escapeHtml(sec.heading || '')}</h2>
+            ${contentHtml}
+          </div>`;
+      }).join('');
+    } else if (paper.rawContent) {
+      bodyEl.innerHTML = `<div class="paper-section-block"><p>${escapeHtml(paper.rawContent).replace(/\n\n/g, '</p><p>')}</p></div>`;
+    } else {
+      bodyEl.innerHTML = '';
+    }
+
+    $('reader-methodology').textContent = paper.methodology || 'Independent market data and internal Almere & Co. research analysis.';
+    $('reader-disclaimer').textContent = paper.disclaimer || 'For informational and educational purposes only. Not financial advice.';
+
+    openModal('paper-reader-modal');
+  }
+
+  async function handleUploadResearchSubmit(e) {
+    e.preventDefault();
+    const title = $('up-title').value.trim();
+    const abstract = $('up-abstract').value.trim();
+    if (!title || !abstract) return;
+
+    const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') || `paper-${Date.now()}`;
+    const now = new Date();
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+    const dateDisplay = `${months[now.getMonth()]} ${now.getDate()}, ${now.getFullYear()}`;
+
+    const takeaways = $('up-takeaways').value
+      .split('\n')
+      .map(s => s.trim())
+      .filter(Boolean);
+
+    const bodyParagraphs = $('up-content').value
+      .split(/\n{2,}/)
+      .map(s => s.trim())
+      .filter(Boolean);
+
+    const newPaper = {
+      id: slug,
+      slug,
+      title,
+      subtitle: $('up-subtitle').value.trim(),
+      category: $('up-category').value || 'Macro',
+      date: dateDisplay,
+      publication_date: now.toISOString().slice(0, 10),
+      timestamp: Date.now(),
+      readTime: $('up-readtime').value.trim() || '8 min read',
+      author: $('up-author').value.trim() || 'Almere Research Team',
+      abstract,
+      keyTakeaways: takeaways,
+      sections: bodyParagraphs.length
+        ? [{ heading: 'Analisis Lengkap', content: bodyParagraphs.map(p => `<p>${escapeHtml(p)}</p>`).join('') }]
+        : [],
+      pdfUrl: $('up-pdf').value.trim(),
+      methodology: 'Almere & Co. Institutional Research & Public Market Data.',
+      disclaimer: 'Dokumen ini disusun untuk tujuan informasi dan edukasi, bukan merupakan nasihat investasi.'
+    };
+
+    // Persist locally immediately
+    try {
+      const existing = JSON.parse(localStorage.getItem('almere_custom_research_papers') || '[]');
+      const next = [newPaper, ...existing.filter(x => x.id !== newPaper.id)];
+      localStorage.setItem('almere_custom_research_papers', JSON.stringify(next));
+    } catch (_) {}
+
+    // Also persist to local backend if available
+    try {
+      await fetch('/api/research', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(newPaper)
+      });
+    } catch (_) {}
+
+    state.papers = [newPaper, ...state.papers.filter(x => x.id !== newPaper.id)];
+    state.researchCat = 'All';
+    document.querySelectorAll('[data-research-cat]').forEach(b => b.classList.toggle('active', b.dataset.researchCat === 'All'));
+    renderResearchCards();
+    renderHomeResearchPreview();
+
+    if ($('home-kpi-research')) {
+      $('home-kpi-research').textContent = `${state.papers.length} Papers`;
+    }
+
+    $('upload-research-form').reset();
+    closeModal('upload-research-modal');
+    showToast('Research paper published successfully!');
+  }
+
+  function exportResearchJson() {
+    const blob = new Blob([JSON.stringify(state.papers, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'research_papers.json';
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('Exported research_papers.json');
+  }
+
+  // =========================================================================
+  // 7. POLYMARKET BITCOIN PROBABILITY ENGINE (SS 3)
+  // =========================================================================
+  async function loadPolymarketBitcoin(forceRefresh = false) {
+    const statusEl = $('prob-api-status');
+    if (statusEl) statusEl.textContent = forceRefresh ? 'Syncing Polymarket BTC...' : 'Polymarket Live · Bitcoin Only';
+
+    let payload = null;
+    try {
+      const res = await fetch(`/api/polymarket/bitcoin${forceRefresh ? '?refresh=1' : ''}`, { signal: AbortSignal.timeout(8000) });
+      if (res.ok) payload = await res.json();
+    } catch (_) {}
+
+    if (!payload || !Array.isArray(payload.markets)) {
+      try {
+        const res = await fetch('data/polymarket_btc_cache.json?v=' + Date.now());
+        if (res.ok) payload = await res.json();
+      } catch (_) {}
+    }
+
+    if (!payload || !Array.isArray(payload.markets) || !payload.markets.length) {
+      if (statusEl) statusEl.textContent = 'Polymarket Feed Unavailable';
       return;
     }
 
-    const profile = HISTORICAL_PROFILES[activeTimeRange] || HISTORICAL_PROFILES['30D'];
-    const rawData = [...profile.dataPoints];
+    state.btcMarkets = payload.markets;
+    state.btcEvents = payload.events || [];
 
-    // Pin the final point to the live portfolio valuation exactly
-    if (rawData.length > 0 && BASE_TOTAL_USD > 0) {
-      rawData[rawData.length - 1] = BASE_TOTAL_USD;
+    if (statusEl) {
+      statusEl.textContent = `Polymarket Live · ${payload.totalMarkets || payload.markets.length} BTC Markets`;
     }
 
-    const startUsd = profile.startUsd || rawData[0] || 0;
-    const currentUsd = rawData[rawData.length - 1] || 0;
-    const diffUsd = currentUsd - startUsd;
-    const growthPct = startUsd > 0 ? parseFloat(((diffUsd / startUsd) * 100).toFixed(1)) : 0;
-
-    // Update meta bar figures with exact 1:1 precision
-    const startFmt = formatValue(startUsd);
-    const currFmt = formatValue(currentUsd);
-    const diffFmt = formatValue(Math.abs(diffUsd));
-
-    if (chartStartValEl) chartStartValEl.textContent = startFmt.fullText;
-    if (chartCurrentValEl) chartCurrentValEl.textContent = currFmt.fullText;
-    if (chartGrowthValEl) {
-      const isProfit = diffUsd >= 0;
-      const arrow = isProfit ? '▲ +' : '▼ ';
-      const signPrefix = isProfit ? '+' : '-';
-      chartGrowthValEl.textContent = `${arrow}${Math.abs(growthPct).toFixed(1)}% (${signPrefix}${diffFmt.fullText})`;
-      chartGrowthValEl.className = `stat-num badge-mono ${isProfit ? 'mono-up' : 'mono-down'}`;
+    if ($('prob-market-count')) {
+      $('prob-market-count').textContent = `${state.btcMarkets.length} live BTC targets`;
     }
 
-    // High DPI Canvas Scaling
+    // Select flagship or keep current selection
+    const currentId = state.selectedMarket?.id;
+    const nextSelected =
+      state.btcMarkets.find(m => m.id === currentId) ||
+      state.btcMarkets.find(m => m.id === payload.flagshipId) ||
+      state.btcMarkets[0];
+
+    renderBtcMatrix();
+    renderHomeBtcOdds();
+
+    if (nextSelected) {
+      await selectBitcoinMarket(nextSelected);
+    }
+  }
+
+  async function selectBitcoinMarket(market) {
+    state.selectedMarket = market;
+
+    // Update top metric cards immediately
+    $('prob-current-pct').textContent = `${market.probability.toFixed(1)}%`;
+    $('prob-target-label').textContent = market.shortLabel;
+    $('prob-chart-pill').textContent = `${market.probability.toFixed(1)}%`;
+    $('prob-level-now').textContent = `${market.probability.toFixed(1)}%`;
+
+    // Home KPI sync
+    if ($('home-kpi-prob')) {
+      $('home-kpi-prob').textContent = `${market.probability.toFixed(1)}%`;
+      $('home-kpi-prob-sub').textContent = market.shortLabel;
+    }
+
+    // Initial weekly delta from Gamma metadata
+    updateWeeklyDeltaUI(market.oneWeekChange);
+
+    // Highlight active row in matrix
+    renderBtcMatrix();
+
+    // Update Market Insight
+    updateMarketInsight(market, null);
+
+    // Load historical curve from Polymarket Data API v2
+    await loadProbabilityHistory(market.tokenId, state.probRange);
+  }
+
+  function updateWeeklyDeltaUI(change7d) {
+    const el = $('prob-weekly-delta');
+    if (!el) return;
+    if (change7d === null || change7d === undefined || isNaN(change7d)) {
+      el.className = 'prob-delta-line tabular delta-neutral';
+      el.textContent = 'Live Polymarket orderbook';
+      return;
+    }
+    const up = change7d >= 0;
+    el.className = `prob-delta-line tabular ${up ? 'delta-up' : 'delta-down'}`;
+    el.textContent = `${up ? '▲' : '▼'} ${up ? '+' : ''}${change7d.toFixed(1)}% vs. last week`;
+  }
+
+  function updateMarketInsight(market, keyLevels) {
+    const el = $('prob-insight-text');
+    if (!el || !market) return;
+
+    const prob = market.probability.toFixed(1);
+    const vol = formatVolumeUsd(market.volume);
+    let sentiment = 'remains closely contested';
+    if (market.probability >= 70) sentiment = 'shows strong market conviction';
+    else if (market.probability >= 40) sentiment = 'reflects active two-way market pricing';
+    else if (market.probability >= 15) sentiment = 'implies meaningful tail-risk pricing';
+    else sentiment = 'prices this outcome as a low-probability scenario';
+
+    let trendNote = '';
+    const chg = keyLevels?.change7d ?? market.oneWeekChange;
+    if (typeof chg === 'number' && !isNaN(chg) && Math.abs(chg) >= 0.5) {
+      trendNote = chg > 0
+        ? ` Probability rose +${chg.toFixed(1)}% over the past 7 days.`
+        : ` Probability eased ${chg.toFixed(1)}% over the past 7 days.`;
+    }
+
+    el.textContent = `Market sentiment for "${market.shortLabel}" ${sentiment}, with a ${prob}% implied probability on Polymarket across ${vol} in volume.${trendNote}`;
+  }
+
+  async function loadProbabilityHistory(tokenId, range = '3M') {
+    if (!tokenId) return;
+
+    let hist = null;
+    try {
+      const res = await fetch(`/api/polymarket/history?token_id=${encodeURIComponent(tokenId)}&range=${encodeURIComponent(range)}`, {
+        signal: AbortSignal.timeout(7000)
+      });
+      if (res.ok) hist = await res.json();
+    } catch (_) {}
+
+    // Direct browser fallback to Polymarket Data API v2 (confirmed CORS: *)
+    if (!hist || !Array.isArray(hist.points)) {
+      try {
+        const directRes = await fetch(`https://data-api.polymarket.com/v2/prices-history?token_id=${encodeURIComponent(tokenId)}&interval=max`, {
+          signal: AbortSignal.timeout(7000)
+        });
+        if (directRes.ok) {
+          const raw = await directRes.json();
+          const pts = (raw.data || []).map(x => ({ t: Number(x.timestamp), p: parseFloat((Number(x.price) * 100).toFixed(2)) })).sort((a, b) => a.t - b.t);
+          if (pts.length) {
+            const nowSec = pts[pts.length - 1].t;
+            const findNearest = (sec) => {
+              let best = pts[0];
+              for (const pt of pts) if (Math.abs(pt.t - sec) < Math.abs(best.t - sec)) best = pt;
+              return parseFloat(best.p.toFixed(1));
+            };
+            const cur = parseFloat(pts[pts.length - 1].p.toFixed(1));
+            const ago7 = findNearest(nowSec - 7 * 86400);
+            const ago30 = findNearest(nowSec - 30 * 86400);
+            const spanMap = { '1M': 30 * 86400, '3M': 90 * 86400, '6M': 180 * 86400, '1Y': 365 * 86400 };
+            const cutoff = nowSec - (spanMap[range] || 90 * 86400);
+            const sliced = pts.filter(pt => pt.t >= cutoff);
+            hist = {
+              points: sliced.length >= 2 ? sliced : pts,
+              keyLevels: {
+                current: cur,
+                ago7d: ago7,
+                ago30d: ago30,
+                change7d: parseFloat((cur - ago7).toFixed(1)),
+                change30d: parseFloat((cur - ago30).toFixed(1))
+              }
+            };
+          }
+        }
+      } catch (_) {}
+    }
+
+    if (!hist || !Array.isArray(hist.points) || !hist.points.length) return;
+    state.probHistory = hist;
+
+    const kl = hist.keyLevels || {};
+    $('prob-level-7d').textContent = kl.ago7d !== null && kl.ago7d !== undefined ? `${kl.ago7d.toFixed(1)}%` : '—%';
+    $('prob-level-30d').textContent = kl.ago30d !== null && kl.ago30d !== undefined ? `${kl.ago30d.toFixed(1)}%` : '—%';
+    $('prob-level-now').textContent = `${(state.selectedMarket?.probability ?? kl.current ?? 0).toFixed(1)}%`;
+
+    if (kl.change7d !== null && kl.change7d !== undefined) {
+      updateWeeklyDeltaUI(kl.change7d);
+    }
+
+    updateMarketInsight(state.selectedMarket, kl);
+    drawProbabilityChart();
+    drawProbabilitySparkline();
+  }
+
+  function getProbabilitySeries() {
+    const pts = state.probHistory?.points || [];
+    return {
+      labels: pts.map(pt => formatDateShort(pt.t)),
+      values: pts.map(pt => pt.p)
+    };
+  }
+
+  function drawProbabilityChart(hoverIndex = null) {
+    const canvas = $('probability-chart');
+    const { labels, values } = getProbabilitySeries();
+    if (state.selectedMarket && $('prob-chart-pill')) {
+      $('prob-chart-pill').textContent = `${state.selectedMarket.probability.toFixed(1)}%`;
+    }
+
+    drawLineAreaChart(canvas, {
+      values,
+      labels,
+      minVal: 0,
+      maxVal: 100,
+      yTicks: [25, 50, 75, 100],
+      yFormatter: (v) => `${Math.round(v)}%`,
+      lineColor: '#ede8dd',
+      areaTopColor: 'rgba(201, 169, 110, 0.22)',
+      glowColor: 'rgba(235, 206, 146, 0.9)',
+      hoverIndex
+    });
+  }
+
+  function drawProbabilitySparkline() {
+    const canvas = $('prob-sparkline');
+    if (!canvas) return;
+    const pts = state.probHistory?.points || [];
+    if (pts.length < 2) return;
+
     const rect = canvas.getBoundingClientRect();
-    if (!rect.width || rect.width <= 0) return;
-    const dpr = window.devicePixelRatio || 1;
-    canvas.width = rect.width * dpr;
-    canvas.height = rect.height * dpr;
+    if (rect.width < 10 || rect.height < 10) return;
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(rect.width * dpr);
+    canvas.height = Math.round(rect.height * dpr);
+    const ctx = canvas.getContext('2d');
     ctx.scale(dpr, dpr);
 
-    const width = rect.width;
-    const height = rect.height;
+    const W = rect.width;
+    const H = rect.height;
+    const vals = pts.slice(-36).map(p => p.p);
+    const min = Math.min(...vals);
+    const max = Math.max(...vals);
+    const span = Math.max(max - min, 1);
 
-    ctx.clearRect(0, 0, width, height);
+    const grad = ctx.createLinearGradient(0, 6, 0, H);
+    grad.addColorStop(0, 'rgba(201, 169, 110, 0.22)');
+    grad.addColorStop(1, 'rgba(201, 169, 110, 0)');
 
-    // Layout Padding
-    const padTop = 30;
-    const padBottom = 40;
-    const padLeft = 20;
-    const padRight = 20;
-
-    const plotW = width - padLeft - padRight;
-    const plotH = height - padTop - padBottom;
-
-    // Min & Max calculations
-    const minVal = Math.min(...rawData) * 0.98;
-    const maxVal = Math.max(...rawData) * 1.02;
-    const range = Math.max(1, maxVal - minVal);
-
-    // Compute pixel points
-    chartPointsCache = rawData.map((val, idx) => {
-      const x = padLeft + (idx / (rawData.length - 1)) * plotW;
-      const y = padTop + plotH - ((val - minVal) / range) * plotH;
-      return { x, y, val, label: profile.labels[idx] || '' };
+    ctx.beginPath();
+    vals.forEach((v, i) => {
+      const x = (i / (vals.length - 1)) * W;
+      const y = H - 8 - ((v - min) / span) * (H - 18);
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
     });
+    ctx.strokeStyle = 'rgba(226, 201, 151, 0.55)';
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
 
-    // 1. Draw subtle horizontal grid lines (strict monochrome)
-    const gridCount = 4;
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.04)';
-    ctx.lineWidth = 1;
-    ctx.setLineDash([4, 6]);
-
-    for (let i = 0; i <= gridCount; i++) {
-      const gy = padTop + (plotH / gridCount) * i;
-      ctx.beginPath();
-      ctx.moveTo(padLeft, gy);
-      ctx.lineTo(width - padRight, gy);
-      ctx.stroke();
-
-      // Faint value text on the side
-      const gVal = maxVal - (range / gridCount) * i;
-      const gFmt = formatValue(gVal);
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.2)';
-      ctx.font = '10px Inter, sans-serif';
-      ctx.textAlign = 'right';
-      ctx.fillText(gFmt.fullText, width - padRight, gy - 6);
-    }
-    ctx.setLineDash([]); // Reset line dash
-
-    // 2. Draw Area Gradient under the curve
-    if (chartPointsCache.length > 1) {
-      const isLoss = diffUsd < 0;
-      const grad = ctx.createLinearGradient(0, padTop, 0, height - padBottom);
-      if (isLoss) {
-        grad.addColorStop(0, 'rgba(255, 94, 98, 0.12)');
-        grad.addColorStop(0.65, 'rgba(255, 94, 98, 0.03)');
-        grad.addColorStop(1, 'rgba(255, 94, 98, 0.00)');
-      } else {
-        grad.addColorStop(0, 'rgba(56, 239, 125, 0.12)');
-        grad.addColorStop(0.65, 'rgba(56, 239, 125, 0.03)');
-        grad.addColorStop(1, 'rgba(56, 239, 125, 0.00)');
-      }
-
-      ctx.beginPath();
-      ctx.moveTo(chartPointsCache[0].x, height - padBottom);
-      ctx.lineTo(chartPointsCache[0].x, chartPointsCache[0].y);
-
-      // Smooth Bézier spline curve
-      for (let i = 0; i < chartPointsCache.length - 1; i++) {
-        const p0 = chartPointsCache[i];
-        const p1 = chartPointsCache[i + 1];
-        const midX = (p0.x + p1.x) / 2;
-        ctx.bezierCurveTo(midX, p0.y, midX, p1.y, p1.x, p1.y);
-      }
-
-      ctx.lineTo(chartPointsCache[chartPointsCache.length - 1].x, height - padBottom);
-      ctx.closePath();
-      ctx.fillStyle = grad;
-      ctx.fill();
-
-      // 3. Draw the Curve Line itself
-      ctx.beginPath();
-      ctx.moveTo(chartPointsCache[0].x, chartPointsCache[0].y);
-
-      for (let i = 0; i < chartPointsCache.length - 1; i++) {
-        const p0 = chartPointsCache[i];
-        const p1 = chartPointsCache[i + 1];
-        const midX = (p0.x + p1.x) / 2;
-        ctx.bezierCurveTo(midX, p0.y, midX, p1.y, p1.x, p1.y);
-      }
-
-      ctx.strokeStyle = isLoss ? '#ff7d80' : '#ffffff';
-      ctx.lineWidth = 2.2;
-      ctx.stroke();
-
-      // 4. Subtle endpoints accent
-      const lastPoint = chartPointsCache[chartPointsCache.length - 1];
-      ctx.beginPath();
-      ctx.arc(lastPoint.x, lastPoint.y, 4, 0, Math.PI * 2);
-      ctx.fillStyle = isLoss ? '#ff5e62' : '#38ef7d';
-      ctx.fill();
-    }
+    ctx.lineTo(W, H);
+    ctx.lineTo(0, H);
+    ctx.closePath();
+    ctx.fillStyle = grad;
+    ctx.fill();
   }
 
-  // Handle Timeframe switching
-  timeTabs.forEach(tab => {
-    tab.addEventListener('click', () => {
-      timeTabs.forEach(t => {
-        t.classList.remove('active');
-        t.setAttribute('aria-selected', 'false');
-      });
-      tab.classList.add('active');
-      tab.setAttribute('aria-selected', 'true');
-      activeTimeRange = tab.getAttribute('data-range');
-      renderHistoricalChart();
-    });
-  });
-
-  // Interactive Chart Tooltip on Hover / Touch
-  if (canvas) {
-    function handlePointerMove(e) {
-      if (!chartPointsCache || chartPointsCache.length === 0) return;
-
-      const rect = canvas.getBoundingClientRect();
-      const clientX = (e.touches && e.touches[0]) ? e.touches[0].clientX : e.clientX;
-      const clientY = (e.touches && e.touches[0]) ? e.touches[0].clientY : e.clientY;
-      const mouseX = clientX - rect.left;
-
-      // Find closest point by X coordinate
-      let closest = chartPointsCache[0];
-      let minDistance = Infinity;
-
-      chartPointsCache.forEach(pt => {
-        const dist = Math.abs(pt.x - mouseX);
-        if (dist < minDistance) {
-          minDistance = dist;
-          closest = pt;
-        }
-      });
-
-      if (closest && minDistance < 60) {
-        const fmt = formatValue(closest.val);
-        chartTooltip.innerHTML = `
-          <div class="chart-tooltip-date">${closest.label || 'Snapshot'}</div>
-          <div class="chart-tooltip-val">${fmt.fullText}</div>
-        `;
-        chartTooltip.style.left = `${closest.x}px`;
-        chartTooltip.style.top = `${closest.y}px`;
-        chartTooltip.style.opacity = '1';
-      } else {
-        chartTooltip.style.opacity = '0';
-      }
-    }
-
-    canvas.addEventListener('mousemove', handlePointerMove);
-    canvas.addEventListener('mouseleave', () => {
-      if (chartTooltip) chartTooltip.style.opacity = '0';
-    });
-
-    canvas.addEventListener('touchmove', handlePointerMove, { passive: true });
-    canvas.addEventListener('touchend', () => {
-      if (chartTooltip) chartTooltip.style.opacity = '0';
-    });
+  function buildMarketRowHtml(m, isActive) {
+    const dirLabel = m.direction === 'up' ? 'UP ↑' : (m.direction === 'down' ? 'DOWN ↓' : 'EVENT');
+    return `
+      <button type="button" class="btc-market-row ${isActive ? 'active' : ''}" data-select-btc="${escapeHtml(m.id)}">
+        <div>
+          <div class="btc-row-title">
+            <span class="dir-tag ${m.direction}">${dirLabel}</span>
+            <span>${escapeHtml(m.shortLabel)}</span>
+          </div>
+          <div class="btc-row-sub">Vol ${formatVolumeUsd(m.volume)} &middot; ${escapeHtml(m.eventTitle)}</div>
+        </div>
+        <div class="btc-row-prob tabular">${m.probability.toFixed(1)}%</div>
+        <div class="btc-prob-bar-track">
+          <div class="btc-prob-bar-fill" style="width:${Math.max(2, Math.min(100, m.probability))}%;"></div>
+        </div>
+      </button>`;
   }
 
-  // Resize observer to re-render chart accurately on window resize
-  const resizeObserver = new ResizeObserver(() => {
-    window.requestAnimationFrame(() => {
-      renderHistoricalChart();
-    });
-  });
-  if (canvas) resizeObserver.observe(canvas);
+  function renderBtcMatrix() {
+    const list = $('btc-matrix-list');
+    if (!list) return;
 
-  // --- 6. DONUT ALLOCATION HOVER INTERACTIONS ---
-  function bindAllocationInteractions() {
-    const donutSegments = document.querySelectorAll('.donut-segment');
-    const legendItems = document.querySelectorAll('.legend-item');
+    const filtered = state.probDirFilter === 'all'
+      ? state.btcMarkets
+      : state.btcMarkets.filter(m => m.direction === state.probDirFilter);
 
-    donutSegments.forEach(seg => {
-      seg.addEventListener('mouseenter', () => {
-        const target = seg.getAttribute('data-target');
-        highlightAssetByTarget(target);
-      });
-      seg.addEventListener('mouseleave', resetHighlight);
-    });
+    const activeId = state.selectedMarket?.id;
+    const rows = filtered.slice(0, 8);
 
-    legendItems.forEach(item => {
-      item.addEventListener('mouseenter', () => {
-        const target = item.getAttribute('data-target');
-        highlightAssetByTarget(target);
-      });
-      item.addEventListener('mouseleave', resetHighlight);
-    });
-  }
-
-  function highlightAssetByTarget(targetKey) {
-    const legendItems = document.querySelectorAll('.legend-item');
-    const donutSegments = document.querySelectorAll('.donut-segment');
-
-    legendItems.forEach(it => {
-      const match = it.getAttribute('data-target') === targetKey;
-      it.style.borderColor = match ? 'rgba(255, 255, 255, 0.35)' : '';
-      it.style.background = match ? 'rgba(255, 255, 255, 0.07)' : '';
-      it.style.opacity = match ? '1' : '0.4';
-    });
-
-    donutSegments.forEach(seg => {
-      const match = seg.getAttribute('data-target') === targetKey;
-      seg.style.opacity = match ? '1' : '0.35';
-      seg.style.strokeWidth = match ? '22px' : '18px';
-    });
-  }
-
-  function resetHighlight() {
-    const legendItems = document.querySelectorAll('.legend-item');
-    const donutSegments = document.querySelectorAll('.donut-segment');
-
-    legendItems.forEach(it => {
-      it.style.borderColor = '';
-      it.style.background = '';
-      it.style.opacity = '1';
-    });
-
-    donutSegments.forEach(seg => {
-      seg.style.opacity = '1';
-      seg.style.strokeWidth = '18px';
-    });
-  }
-
-  // --- 7. ASSET VIEW TABS (Holdings, Distribution, Transactions, History) ---
-  const assetTabs = document.querySelectorAll('.asset-view-tab');
-  const assetPanes = document.querySelectorAll('.asset-tab-pane');
-
-  function switchAssetTab(tabKey) {
-    assetTabs.forEach(tab => {
-      const isTarget = tab.getAttribute('data-tab') === tabKey;
-      tab.classList.toggle('active', isTarget);
-      tab.setAttribute('aria-selected', isTarget ? 'true' : 'false');
-    });
-
-    assetPanes.forEach(pane => {
-      const isTarget = pane.id === `pane-${tabKey}`;
-      pane.classList.toggle('active', isTarget);
-      if (isTarget) {
-        pane.removeAttribute('hidden');
-      } else {
-        pane.setAttribute('hidden', '');
-      }
-    });
-
-    if (tabKey === 'history') {
-      window.requestAnimationFrame(() => {
-        renderHistoricalChart();
-      });
-    } else if (tabKey === 'transactions') {
-      renderTransactions(activeTxFilter);
-    }
-  }
-
-  assetTabs.forEach(tab => {
-    tab.addEventListener('click', () => {
-      const target = tab.getAttribute('data-tab');
-      switchAssetTab(target);
-    });
-  });
-
-  // --- TOP NAVBAR LINKS & SCROLL NAVIGATION ---
-  const navLinkBeranda = document.getElementById('nav-link-beranda');
-  const navLinkTentang = document.getElementById('nav-link-tentang');
-  const navLinkAset = document.getElementById('nav-link-aset');
-  const navLinkGrafik = document.getElementById('nav-link-grafik');
-  const navPgpBtn = document.getElementById('nav-pgp-btn');
-  const mobilePgpBtn = document.getElementById('mobile-pgp-btn');
-
-  function setActiveNavLink(linkEl) {
-    [navLinkBeranda, navLinkTentang, navLinkAset, navLinkGrafik].forEach(el => {
-      if (el) el.classList.remove('active');
-    });
-    if (linkEl) linkEl.classList.add('active');
-  }
-
-  const isAboutPage = window.location.pathname.endsWith('about.html') || window.location.pathname.endsWith('/about') || window.location.pathname.endsWith('/tentang');
-
-  if (navLinkBeranda) {
-    navLinkBeranda.addEventListener('click', (e) => {
-      if (isAboutPage) return; // Allow natural navigation to index.html#hero
-      e.preventDefault();
-      setActiveNavLink(navLinkBeranda);
-      const hero = document.getElementById('hero');
-      if (hero) hero.scrollIntoView({ behavior: 'smooth' });
-    });
-  }
-
-  if (navLinkTentang) {
-    navLinkTentang.addEventListener('click', (e) => {
-      if (!isAboutPage) {
-        // Navigate directly to dedicated About Us page
-        window.location.href = 'about.html';
-      }
-    });
-  }
-
-  if (navLinkAset) {
-    navLinkAset.addEventListener('click', (e) => {
-      if (isAboutPage) return; // Allow natural navigation to index.html#aset
-      e.preventDefault();
-      setActiveNavLink(navLinkAset);
-      switchAssetTab('holdings');
-      const aset = document.getElementById('aset');
-      if (aset) aset.scrollIntoView({ behavior: 'smooth' });
-    });
-  }
-
-  if (navLinkGrafik) {
-    navLinkGrafik.addEventListener('click', (e) => {
-      if (isAboutPage) return; // Allow natural navigation to index.html#grafik
-      e.preventDefault();
-      setActiveNavLink(navLinkGrafik);
-      switchAssetTab('history');
-      const grafik = document.getElementById('grafik') || document.getElementById('aset');
-      if (grafik) grafik.scrollIntoView({ behavior: 'smooth' });
-    });
-  }
-
-  if (navPgpBtn) {
-    navPgpBtn.addEventListener('click', (e) => {
-      e.preventDefault();
-      const pModal = document.getElementById('pgp-modal');
-      if (pModal) openModal(pModal);
-    });
-  }
-
-  if (mobilePgpBtn) {
-    mobilePgpBtn.addEventListener('click', () => {
-      closeMobileDrawer();
-      const pModal = document.getElementById('pgp-modal');
-      if (pModal) setTimeout(() => openModal(pModal), 120);
-    });
-  }
-
-  // ScrollSpy to highlight active link automatically
-  function updateScrollSpy() {
-    if (isAboutPage) {
-      setActiveNavLink(navLinkTentang);
+    if (!rows.length) {
+      list.innerHTML = '<div style="padding:18px; text-align:center; font-size:0.84rem; color:var(--text-muted);">No active Bitcoin markets in this filter.</div>';
       return;
     }
 
-    const scrollPos = (window.scrollY || window.pageYOffset) + 220;
-    const asetSection = document.getElementById('aset');
+    list.innerHTML = rows.map(m => buildMarketRowHtml(m, m.id === activeId)).join('');
+  }
 
-    if (asetSection && scrollPos >= asetSection.offsetTop) {
-      const isHistoryTab = document.getElementById('pane-history')?.classList.contains('active');
-      if (isHistoryTab && navLinkGrafik) {
-        setActiveNavLink(navLinkGrafik);
-      } else {
-        setActiveNavLink(navLinkAset);
-      }
+  function renderHomeBtcOdds() {
+    const wrap = $('home-btc-odds-list');
+    if (!wrap) return;
+    wrap.innerHTML = state.btcMarkets.slice(0, 4).map(m => buildMarketRowHtml(m, false)).join('');
+  }
+
+  function renderMarketPickerList() {
+    const list = $('market-picker-list');
+    if (!list) return;
+
+    const q = state.pickerSearch.trim().toLowerCase();
+    const filtered = state.btcMarkets.filter(m => {
+      if (state.pickerDirFilter !== 'all' && m.direction !== state.pickerDirFilter) return false;
+      if (q && !`${m.shortLabel} ${m.question} ${m.eventTitle}`.toLowerCase().includes(q)) return false;
+      return true;
+    });
+
+    const activeId = state.selectedMarket?.id;
+    if (!filtered.length) {
+      list.innerHTML = '<div style="padding:20px; text-align:center; color:var(--text-muted);">No matching Bitcoin markets found.</div>';
       return;
     }
-    setActiveNavLink(navLinkBeranda);
+
+    list.innerHTML = filtered.slice(0, 40).map(m => buildMarketRowHtml(m, m.id === activeId)).join('');
   }
 
-  window.addEventListener('scroll', updateScrollSpy, { passive: true });
-  if (isAboutPage) {
-    setActiveNavLink(navLinkTentang);
+  function openMarketDetailsModal() {
+    const m = state.selectedMarket;
+    if (!m) return;
+
+    $('detail-market-title').textContent = m.shortLabel;
+    const endDateStr = m.endDate ? new Date(m.endDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'Open';
+
+    $('detail-market-body').innerHTML = `
+      <p style="font-size:0.88rem; color:var(--text-secondary); line-height:1.55;">${escapeHtml(m.question)}</p>
+      <div class="paper-scenario-grid tabular">
+        <div class="paper-scenario-card">
+          <div class="scenario-badge">YES Implied</div>
+          <div class="scenario-title delta-up">${m.probability.toFixed(1)}%</div>
+          <p class="scenario-desc">Orderbook price: $${m.yesPrice.toFixed(3)}</p>
+        </div>
+        <div class="paper-scenario-card">
+          <div class="scenario-badge">NO Implied</div>
+          <div class="scenario-title">${m.noProbability.toFixed(1)}%</div>
+          <p class="scenario-desc">Orderbook price: $${m.noPrice.toFixed(3)}</p>
+        </div>
+        <div class="paper-scenario-card">
+          <div class="scenario-badge">Total Volume</div>
+          <div class="scenario-title">${formatVolumeUsd(m.volume)}</div>
+          <p class="scenario-desc">24h Vol: ${formatVolumeUsd(m.volume24hr)}</p>
+        </div>
+        <div class="paper-scenario-card">
+          <div class="scenario-badge">Liquidity</div>
+          <div class="scenario-title">${formatVolumeUsd(m.liquidity)}</div>
+          <p class="scenario-desc">Resolution: ${escapeHtml(endDateStr)}</p>
+        </div>
+      </div>
+      <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:8px;">
+        <a href="${escapeHtml(m.polymarketUrl)}" target="_blank" rel="noopener noreferrer" class="btn-solid-gold" style="flex:1;">
+          Verify Live on Polymarket &nearr;
+        </a>
+      </div>`;
+
+    openModal('market-details-modal');
   }
 
-  // --- SENTINEL COMING SOON & DROPDOWN ---
-  const sentinelDropdown = document.getElementById('nav-sentinel-dropdown');
-  const sentinelTrigger = document.getElementById('nav-link-sentinel');
-  const openSentinelInstallBtn = document.getElementById('open-sentinel-install-btn');
-  const sentinelModal = document.getElementById('sentinel-modal');
-  const closeSentinelBtn = document.getElementById('close-sentinel-btn');
-  const doneSentinelBtn = document.getElementById('done-sentinel-btn');
+  // =========================================================================
+  // 8. COMMUNITY VIEW (SS 4)
+  // =========================================================================
+  function renderCommunityDiscussions() {
+    const grid = $('community-discussions-grid');
+    if (!grid) return;
 
-  if (sentinelTrigger && sentinelDropdown) {
-    sentinelTrigger.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const isOpen = sentinelDropdown.classList.contains('open');
-      if (isOpen) {
-        sentinelDropdown.classList.remove('open');
-        sentinelTrigger.setAttribute('aria-expanded', 'false');
-      } else {
-        sentinelDropdown.classList.add('open');
-        sentinelTrigger.setAttribute('aria-expanded', 'true');
-      }
-    });
+    grid.innerHTML = COMMUNITY_DISCUSSIONS.map(d => `
+      <button type="button" class="editorial-card" data-open-disc="${escapeHtml(d.id)}">
+        <div class="editorial-card-bg" style="background-image:url('${escapeHtml(d.image)}');"></div>
+        <div class="editorial-card-scrim"></div>
+        <div class="editorial-card-content">
+          <span class="category-badge">${escapeHtml(d.category)}</span>
+          <h3 class="editorial-card-title">${escapeHtml(d.title)}</h3>
+          <div class="editorial-card-footer">
+            <div class="editorial-meta">
+              <span class="editorial-meta-item">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14 10.5a1.5 1.5 0 0 1-1.5 1.5H5l-3 2.5V3.5A1.5 1.5 0 0 1 3.5 2h9A1.5 1.5 0 0 1 14 3.5z"/></svg>
+                ${d.comments}
+              </span>
+              <span class="editorial-meta-item">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1.5 8s2.5-4.5 6.5-4.5S14.5 8 14.5 8s-2.5 4.5-6.5 4.5S1.5 8 1.5 8z"/><circle cx="8" cy="8" r="1.8"/></svg>
+                ${escapeHtml(d.views)}
+              </span>
+            </div>
+            <div style="display:inline-flex; align-items:center; gap:10px;">
+              <span style="font-size:0.74rem; color:var(--text-muted);">${escapeHtml(d.timeAgo)}</span>
+              <span class="arrow-circle" aria-hidden="true">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 8h10M9 4l4 4-4 4"/></svg>
+              </span>
+            </div>
+          </div>
+        </div>
+      </button>`).join('');
   }
 
-  // Close Sentinel dropdown on outside click
-  document.addEventListener('click', (e) => {
-    if (sentinelDropdown && !sentinelDropdown.contains(e.target)) {
-      sentinelDropdown.classList.remove('open');
-      if (sentinelTrigger) sentinelTrigger.setAttribute('aria-expanded', 'false');
-    }
-  });
-
-  if (openSentinelInstallBtn) {
-    openSentinelInstallBtn.addEventListener('click', (e) => {
-      e.preventDefault();
-      if (sentinelDropdown) sentinelDropdown.classList.remove('open');
-      if (sentinelTrigger) sentinelTrigger.setAttribute('aria-expanded', 'false');
-      openModal(sentinelModal);
-    });
+  function openDiscussionModal(discId) {
+    const d = COMMUNITY_DISCUSSIONS.find(x => x.id === discId);
+    if (!d) return;
+    $('disc-modal-cat').textContent = d.category.toUpperCase();
+    $('disc-modal-title').textContent = d.title;
+    $('disc-modal-summary').textContent = d.summary;
+    $('disc-modal-channel').textContent = d.channel;
+    openModal('discussion-modal');
   }
 
-  if (closeSentinelBtn) closeSentinelBtn.addEventListener('click', () => closeModal(sentinelModal));
-  if (doneSentinelBtn) doneSentinelBtn.addEventListener('click', () => closeModal(sentinelModal));
-
-  // --- MOBILE NAVIGATION DRAWER ---
-  const mobileMenuToggle = document.getElementById('mobile-menu-toggle');
-  const mobileNavDrawer = document.getElementById('mobile-nav-drawer');
-  const mobileNavBackdrop = document.getElementById('mobile-nav-backdrop');
-  const mobileNavClose = document.getElementById('mobile-nav-close');
-  const mobileSentinelBtn = document.getElementById('mobile-sentinel-btn');
-  const mobileTxHistoryBtn = document.getElementById('mobile-tx-history-btn');
-  const mobileLinkAnchors = document.querySelectorAll('.mobile-nav-link-anchor');
-
-  function openMobileDrawer() {
-    if (!mobileNavDrawer) return;
-    mobileNavDrawer.classList.add('open');
-    mobileNavDrawer.setAttribute('aria-hidden', 'false');
-    if (mobileMenuToggle) mobileMenuToggle.setAttribute('aria-expanded', 'true');
-    document.body.style.overflow = 'hidden';
-  }
-
-  function closeMobileDrawer() {
-    if (!mobileNavDrawer) return;
-    mobileNavDrawer.classList.remove('open');
-    mobileNavDrawer.setAttribute('aria-hidden', 'true');
-    if (mobileMenuToggle) mobileMenuToggle.setAttribute('aria-expanded', 'false');
-    document.body.style.overflow = '';
-  }
-
-  if (mobileMenuToggle) mobileMenuToggle.addEventListener('click', openMobileDrawer);
-  if (mobileNavClose) mobileNavClose.addEventListener('click', closeMobileDrawer);
-  if (mobileNavBackdrop) mobileNavBackdrop.addEventListener('click', closeMobileDrawer);
-
-  if (mobileSentinelBtn) {
-    mobileSentinelBtn.addEventListener('click', () => {
-      closeMobileDrawer();
-      setTimeout(() => openModal(sentinelModal), 150);
-    });
-  }
-
-  if (mobileTxHistoryBtn) {
-    mobileTxHistoryBtn.addEventListener('click', () => {
-      closeMobileDrawer();
-      switchAssetTab('transactions');
-      const asetSection = document.getElementById('aset');
-      if (asetSection) asetSection.scrollIntoView({ behavior: 'smooth' });
-    });
-  }
-
-  mobileLinkAnchors.forEach(a => {
-    a.addEventListener('click', closeMobileDrawer);
-  });
-
-  // --- 8. REAL-TIME PULSE & SYNC TICKER ---
-  const syncTimeCounter = document.getElementById('sync-time-counter');
-  let secondsSinceSync = 5;
-
-  setInterval(() => {
-    secondsSinceSync++;
-    if (secondsSinceSync > 24) {
-      secondsSinceSync = 1; // Simulated live block/fx tick
-    }
-    if (syncTimeCounter) {
-      syncTimeCounter.textContent = `${secondsSinceSync} detik lalu`;
-    }
-  }, 1000);
-
-  // --- 8. MODAL CONTROLS (Join Community, Currencies, PGP, Sentinel) ---
-  const communityModal = document.getElementById('community-modal');
-  const closeCommunityBtn = document.getElementById('close-community-btn');
-  const cancelCommunityBtn = document.getElementById('cancel-community-btn');
-  const communityTriggers = document.querySelectorAll('.open-community-modal-trigger');
-  const communityForm = document.getElementById('community-form');
-  const formSuccessMsg = document.getElementById('form-success-msg');
-
-  function openModal(modal) {
-    if (!modal) return;
-    modal.classList.add('active');
-    modal.setAttribute('aria-hidden', 'false');
-    document.body.style.overflow = 'hidden';
-  }
-
-  function closeModal(modal) {
-    if (!modal) return;
-    modal.classList.remove('active');
-    modal.setAttribute('aria-hidden', 'true');
-    document.body.style.overflow = '';
-  }
-
-  // Community Modal Events
-  communityTriggers.forEach(btn => {
-    btn.addEventListener('click', (e) => {
-      e.preventDefault();
-      if (mobileNavDrawer && mobileNavDrawer.classList.contains('open')) {
-        closeMobileDrawer();
-        setTimeout(() => openModal(communityModal), 120);
-      } else {
-        openModal(communityModal);
-      }
-    });
-  });
-
-  if (closeCommunityBtn) closeCommunityBtn.addEventListener('click', () => closeModal(communityModal));
-  if (cancelCommunityBtn) cancelCommunityBtn.addEventListener('click', () => closeModal(communityModal));
-
-  if (communityForm) {
-    communityForm.addEventListener('submit', (e) => {
-      e.preventDefault();
-      communityForm.style.display = 'none';
-      if (formSuccessMsg) formSuccessMsg.style.display = 'block';
-
-      setTimeout(() => {
-        closeModal(communityModal);
-        // Reset form for future submissions
-        setTimeout(() => {
-          communityForm.reset();
-          communityForm.style.display = 'flex';
-          if (formSuccessMsg) formSuccessMsg.style.display = 'none';
-        }, 300);
-      }, 2500);
-    });
-  }
-
-  // PGP Modal Events
-  const pgpModal = document.getElementById('pgp-modal');
-  const showPgpBtn = document.getElementById('show-pgp-btn');
-  const closePgpBtn = document.getElementById('close-pgp-btn');
-
-  if (showPgpBtn) {
-    showPgpBtn.addEventListener('click', (e) => {
-      e.preventDefault();
-      openModal(pgpModal);
-    });
-  }
-  if (closePgpBtn) closePgpBtn.addEventListener('click', () => closeModal(pgpModal));
-
-  // --- PROTECTED EVIDENCE IMAGE ENGINE ---
-  /**
-   * Reusable component for protecting sensitive institutional evidence documents.
-   * Disables right-click, dragging, and selection, applies privacy blur when tab is inactive,
-   * without affecting other images or breaking page usability.
-   */
-  class ProtectedEvidenceImage {
-    constructor(target, options = {}) {
-      this.container = typeof target === 'string' ? document.querySelector(target) : target;
-      if (!this.container) return;
-
-      this.options = Object.assign({
-        blurOnInactive: true,
-        preventContextMenu: true,
-        preventDrag: true,
-        preventSelect: true
-      }, options);
-
-      this.image = this.container.querySelector('.protected-evidence-image') || this.container.querySelector('img');
-      this.statusPill = this.container.querySelector('.protected-evidence-status-pill');
-      this.isInactive = false;
-
-      this.init();
-    }
-
-    init() {
-      this.setupInteractions();
-      if (this.options.blurOnInactive) {
-        this.setupFocusProtection();
-      }
-    }
-
-    setupInteractions() {
-      const el = this.container;
-
-      // 1. Disable context menu on this specific evidence container
-      if (this.options.preventContextMenu) {
-        el.addEventListener('contextmenu', (e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          this.pulsePill();
-          return false;
-        });
-      }
-
-      // 2. Disable dragging on this evidence image
-      if (this.options.preventDrag) {
-        el.addEventListener('dragstart', (e) => {
-          e.preventDefault();
-          return false;
-        });
-      }
-
-      // 3. Disable text/image selection within container
-      if (this.options.preventSelect) {
-        el.addEventListener('selectstart', (e) => {
-          e.preventDefault();
-        });
-        el.addEventListener('copy', (e) => {
-          e.preventDefault();
-        });
-      }
-
-      if (this.image) {
-        this.image.setAttribute('draggable', 'false');
-      }
-    }
-
-    setupFocusProtection() {
-      // Blur when browser tab is inactive / minimized
-      document.addEventListener('visibilitychange', () => {
-        this.setInactiveState(document.hidden);
-      });
-
-      // Blur when window loses focus (e.g. switching apps or clicking outside)
-      window.addEventListener('blur', () => {
-        setTimeout(() => {
-          if (!document.hasFocus()) {
-            this.setInactiveState(true);
-          }
-        }, 80);
-      });
-
-      window.addEventListener('focus', () => {
-        this.setInactiveState(false);
-      });
-    }
-
-    setInactiveState(inactive) {
-      if (this.isInactive === inactive) return;
-      this.isInactive = inactive;
-      if (inactive) {
-        this.container.classList.add('is-protected-blurred');
-      } else {
-        this.container.classList.remove('is-protected-blurred');
-      }
-    }
-
-    pulsePill() {
-      if (!this.statusPill) return;
-      this.statusPill.classList.remove('pill-pulse');
-      void this.statusPill.offsetWidth;
-      this.statusPill.classList.add('pill-pulse');
-    }
-  }
-
-  // Expose globally for modularity
-  window.ProtectedEvidenceImage = ProtectedEvidenceImage;
-
-  // Initialize protected evidence elements on page load
-  document.querySelectorAll('[data-protected-evidence], .protected-evidence-container').forEach(el => {
-    new ProtectedEvidenceImage(el);
-  });
-
-  // J.P. Morgan Proof Modal Events
-  const jpmModal = document.getElementById('jpm-modal');
-  const openJpmProofBtn = document.getElementById('open-jpm-proof-btn');
-  const closeJpmBtn = document.getElementById('close-jpm-btn');
-  const doneJpmBtn = document.getElementById('done-jpm-btn');
-
-  if (openJpmProofBtn && jpmModal) {
-    openJpmProofBtn.addEventListener('click', (e) => {
-      e.preventDefault();
-      openModal(jpmModal);
-    });
-  }
-  if (closeJpmBtn && jpmModal) closeJpmBtn.addEventListener('click', () => closeModal(jpmModal));
-  if (doneJpmBtn && jpmModal) doneJpmBtn.addEventListener('click', () => closeModal(jpmModal));
-
-  // Global Backdrop Click and Escape Key Handling
-  [communityModal, pgpModal, sentinelModal, jpmModal].forEach(modal => {
-    if (!modal) return;
-    modal.addEventListener('click', (e) => {
-      if (e.target === modal) closeModal(modal);
-    });
-  });
-
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') {
-      closeModal(communityModal);
-      closeModal(pgpModal);
-      closeModal(sentinelModal);
-      if (jpmModal) closeModal(jpmModal);
-      closeCurrencyDropdown();
-      if (sentinelDropdown) sentinelDropdown.classList.remove('open');
-    }
-  });
-
-  // --- 9. TRANSACTION LEDGER & LIVE MARKET ENGINE ---
-  let currentTransactions = [];
-  let activeTxFilter = 'BUY';
-  let lastBackendUpdated = null;
-  let liveCryptoPrices = {
-    BTC: { usd: 85332 },
-    HYPE: { usd: 93.54 },
-    USD_IDR: 17758
-  };
-
-  // Filter Button Interactions
-  const txFilterBtns = document.querySelectorAll('.tx-filter-btn');
-  txFilterBtns.forEach(btn => {
-    btn.addEventListener('click', () => {
-      txFilterBtns.forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      activeTxFilter = btn.getAttribute('data-filter') || 'BUY';
-      renderTransactions(activeTxFilter);
-    });
-  });
-
-  /**
-   * Drag-to-Scroll (Grab & Drag) Handler
-   * Allows users to drag scrollable containers with mouse smoothly without ugly system scrollbars
-   */
-  function enableDragScroll(container) {
-    if (!container) return;
-    let isDown = false;
-    let startX = 0;
-    let scrollLeft = 0;
-    let hasDragged = false;
-
-    container.addEventListener('mousedown', (e) => {
-      if (e.button !== 0) return;
-      if (e.target.tagName === 'INPUT' || (e.target.classList && e.target.classList.contains('tx-ref-code'))) {
+  // =========================================================================
+  // 9. EVENT BINDINGS & INIT
+  // =========================================================================
+  function bindEvents() {
+    // View navigation
+    document.addEventListener('click', (e) => {
+      const navTrigger = e.target.closest('[data-nav]');
+      if (navTrigger) {
+        e.preventDefault();
+        navigateTo(navTrigger.dataset.nav);
         return;
       }
-      isDown = true;
-      hasDragged = false;
-      startX = e.pageX - container.offsetLeft;
-      scrollLeft = container.scrollLeft;
-      container.classList.add('is-dragging');
+
+      // Open paper reader
+      const paperTrigger = e.target.closest('[data-open-paper]');
+      if (paperTrigger) {
+        openPaperReader(paperTrigger.dataset.openPaper);
+        return;
+      }
+
+      // Select Polymarket BTC market from matrix or picker or home
+      const btcTrigger = e.target.closest('[data-select-btc]');
+      if (btcTrigger) {
+        const m = state.btcMarkets.find(x => x.id === btcTrigger.dataset.selectBtc);
+        if (m) {
+          closeModal('market-picker-modal');
+          if (state.activeView !== 'probability') navigateTo('probability');
+          selectBitcoinMarket(m);
+        }
+        return;
+      }
+
+      // Community discussion card
+      const discTrigger = e.target.closest('[data-open-disc]');
+      if (discTrigger) {
+        openDiscussionModal(discTrigger.dataset.openDisc);
+        return;
+      }
+
+      // Modal close buttons
+      const closeBtn = e.target.closest('[data-close-modal]');
+      if (closeBtn) {
+        closeModal(closeBtn.dataset.closeModal);
+        return;
+      }
+
+      // Click backdrop to close modal
+      if (e.target.classList.contains('modal-overlay')) {
+        closeModal(e.target.id);
+        return;
+      }
+      if (e.target.id === 'menu-drawer') {
+        closeDrawer();
+      }
     });
 
-    window.addEventListener('mouseup', () => {
-      if (!isDown) return;
-      isDown = false;
-      container.classList.remove('is-dragging');
+    // ESC closes modals/drawer
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        document.querySelectorAll('.modal-overlay.open').forEach(m => closeModal(m.id));
+        closeDrawer();
+      }
     });
 
-    container.addEventListener('mousemove', (e) => {
-      if (!isDown) return;
+    // Drawer buttons
+    $('open-drawer-btn')?.addEventListener('click', openDrawer);
+    $('close-drawer-btn')?.addEventListener('click', closeDrawer);
+
+    // Currency switcher (IDR / USD)
+    document.querySelectorAll('.currency-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.currency = btn.dataset.currency;
+        document.querySelectorAll('.currency-btn').forEach(b => {
+          const active = b.dataset.currency === state.currency;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+        renderPortfolioUI();
+      });
+    });
+
+    // Portfolio timeframe pills
+    document.querySelectorAll('[data-pf-range]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.pfRange = btn.dataset.pfRange;
+        document.querySelectorAll('[data-pf-range]').forEach(b => b.classList.toggle('active', b === btn));
+        drawPortfolioChart();
+      });
+    });
+
+    // Portfolio Details toggle
+    $('toggle-pf-details-btn')?.addEventListener('click', () => {
+      const panel = $('pf-details-panel');
+      if (!panel) return;
+      const isHidden = panel.style.display === 'none';
+      panel.style.display = isHidden ? 'block' : 'none';
+      if (isHidden) panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    });
+
+    // Portfolio Detail Tabs (Holdings vs Ledger)
+    document.querySelectorAll('[data-pf-detail-tab]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const tab = btn.dataset.pfDetailTab;
+        document.querySelectorAll('[data-pf-detail-tab]').forEach(b => b.classList.toggle('active', b === btn));
+        $('pf-detail-holdings').style.display = tab === 'holdings' ? 'block' : 'none';
+        $('pf-detail-ledger').style.display = tab === 'ledger' ? 'block' : 'none';
+      });
+    });
+
+    // Ledger filter pills
+    document.querySelectorAll('[data-tx-filter]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.pfTxFilter = btn.dataset.txFilter;
+        document.querySelectorAll('[data-tx-filter]').forEach(b => b.classList.toggle('active', b === btn));
+        renderLedgerTable(state.portfolio?.transactions || []);
+      });
+    });
+
+    // Research category pills
+    document.querySelectorAll('[data-research-cat]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.researchCat = btn.dataset.researchCat;
+        document.querySelectorAll('[data-research-cat]').forEach(b => b.classList.toggle('active', b === btn));
+        renderResearchCards();
+      });
+    });
+
+    $('research-view-all-btn')?.addEventListener('click', () => {
+      state.researchShowAll = !state.researchShowAll;
+      renderResearchCards();
+    });
+
+    $('open-upload-research-btn')?.addEventListener('click', () => openModal('upload-research-modal'));
+    $('upload-research-form')?.addEventListener('submit', handleUploadResearchSubmit);
+    $('export-papers-json-btn')?.addEventListener('click', exportResearchJson);
+
+    // Reader action buttons
+    $('reader-copy-btn')?.addEventListener('click', () => {
+      const url = `${window.location.origin}${window.location.pathname}?paper=${encodeURIComponent(state.openPaperId || '')}#research`;
+      navigator.clipboard?.writeText(url);
+      showToast('Research link copied!');
+    });
+    $('reader-print-btn')?.addEventListener('click', () => window.print());
+
+    // Stay Informed / Subscribe
+    $('open-subscribe-btn')?.addEventListener('click', () => openModal('subscribe-modal'));
+    $('subscribe-form')?.addEventListener('submit', (e) => {
       e.preventDefault();
-      const x = e.pageX - container.offsetLeft;
-      const walk = (x - startX) * 1.5;
-      if (Math.abs(walk) > 4) {
-        hasDragged = true;
+      const email = $('sub-email').value.trim();
+      if (email) {
+        try {
+          const list = JSON.parse(localStorage.getItem('almere_subscribers') || '[]');
+          if (!list.includes(email)) list.push(email);
+          localStorage.setItem('almere_subscribers', JSON.stringify(list));
+        } catch (_) {}
       }
-      container.scrollLeft = scrollLeft - walk;
+      $('subscribe-form').reset();
+      closeModal('subscribe-modal');
+      showToast('Subscribed to Almere Research updates!');
     });
 
-    container.addEventListener('click', (e) => {
-      if (hasDragged) {
-        e.preventDefault();
-        e.stopPropagation();
-        hasDragged = false;
-      }
-    }, true);
-  }
-
-  // Initialize drag scroll for all horizontal scrollable containers
-  const txTableContainer = document.querySelector('.tx-table-container');
-  if (txTableContainer) enableDragScroll(txTableContainer);
-
-  const tickerScrollContainer = document.getElementById('ticker-items-scroll');
-  if (tickerScrollContainer) enableDragScroll(tickerScrollContainer);
-
-  const assetTabsContainer = document.querySelector('.asset-view-tabs');
-  if (assetTabsContainer) enableDragScroll(assetTabsContainer);
-
-  const txFilterGroup = document.querySelector('.tx-filter-group');
-  if (txFilterGroup) enableDragScroll(txFilterGroup);
-
-  /**
-   * Renders Transaction History table, mobile cards, and summary stats
-   */
-  function renderTransactions(filter = activeTxFilter) {
-    const tableBody = document.getElementById('tx-table-body');
-    const mobileCards = document.getElementById('tx-mobile-cards');
-    const currConfig = CURRENCIES[activeCurrencyCode] || CURRENCIES.USD;
-    const usdRate = liveCryptoPrices.USD_IDR || 17812;
-
-    // 1. Filter Transactions
-    const filtered = filter === 'ALL'
-      ? currentTransactions
-      : currentTransactions.filter(t => t.type === filter);
-
-    const filterLabel = filter === 'ALL' ? '' : filter === 'BUY' ? 'pembelian (BUY)' : filter === 'SELL' ? 'penjualan (SELL)' : filter === 'DEPOSIT' ? 'deposit' : filter;
-    const emptyMsg = filterLabel ? `Belum ada riwayat transaksi ${filterLabel} yang tercatat.` : 'Belum ada riwayat transaksi yang tercatat di Ledger.';
-
-    // 3. Render Desktop Table
-    if (tableBody) {
-      if (filtered.length === 0) {
-        tableBody.innerHTML = `
-          <tr>
-            <td colspan="9" style="text-align: center; padding: 40px; color: var(--text-muted);">
-              ${emptyMsg}
-            </td>
-          </tr>
-        `;
-      } else {
-        let rowsHtml = '';
-        filtered.forEach(t => {
-          const dt = t.tx_timestamp ? new Date(t.tx_timestamp) : new Date();
-          const dateStr = dt.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
-          const timeStr = dt.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WIB';
-
-          const isBuy = t.type === 'BUY';
-          const isSell = t.type === 'SELL';
-          const isDeposit = t.type === 'DEPOSIT';
-          const badgeClass = isBuy ? 'badge-tx-buy' : isSell ? 'badge-tx-sell' : isDeposit ? 'badge-tx-deposit' : 'badge-tx-withdraw';
-          const badgeText = isBuy ? 'Beli' : isSell ? 'Jual' : isDeposit ? 'Deposit' : t.type;
-
-          let rateConverted, amtConverted, feeConverted, pnlConverted;
-          const isCurrentIdr = (activeCurrencyCode === 'IDR');
-
-          if (isCurrentIdr) {
-            rateConverted = Math.round(parseFloat(t.rate_idr) || 0);
-            amtConverted = Math.round(parseFloat(t.amount_idr) || 0);
-            feeConverted = Math.round(parseFloat(t.fee_idr) || 0);
-            if (isSell && typeof t.sale_pnl_idr === 'number') {
-              pnlConverted = Math.round(t.sale_pnl_idr || 0);
-            }
-          } else {
-            const effectiveUsdRate = usdRate || 17800;
-            const rateUsd = (parseFloat(t.rate_idr) || 0) / effectiveUsdRate;
-            rateConverted = Math.round(rateUsd * currConfig.rate);
-
-            const amtUsd = (parseFloat(t.amount_idr) || 0) / effectiveUsdRate;
-            amtConverted = Math.round(amtUsd * currConfig.rate);
-
-            const feeUsd = (parseFloat(t.fee_idr) || 0) / effectiveUsdRate;
-            feeConverted = Math.round(feeUsd * currConfig.rate);
-
-            if (isSell && typeof t.sale_pnl_idr === 'number') {
-              pnlConverted = Math.round(((t.sale_pnl_idr || 0) / effectiveUsdRate) * currConfig.rate);
-            }
-          }
-
-          const units = parseFloat(t.quantity || 0).toLocaleString('en-US', { maximumFractionDigits: 6 });
-
-          let saleNoteHtml = '';
-          if (isSell && typeof t.sale_pnl_idr === 'number') {
-            const isProfit = t.sale_pnl_idr >= 0;
-            saleNoteHtml = `<span class="tx-sale-note ${isProfit ? 'mono-up' : 'mono-down'}">PNL: ${isProfit ? '+' : ''}${currConfig.symbol}${pnlConverted.toLocaleString(currConfig.locale)}</span>`;
-          }
-
-          rowsHtml += `
-            <tr>
-              <td>
-                <div style="font-weight: 500;">${dateStr}</div>
-                <div style="font-size: 11px; color: var(--text-muted);">${timeStr}</div>
-              </td>
-              <td><span class="badge-tx ${badgeClass}">${badgeText}</span></td>
-              <td><strong>${t.asset}</strong></td>
-              <td class="font-mono">${units} ${t.asset}</td>
-              <td class="font-mono">${currConfig.symbol}${rateConverted.toLocaleString(currConfig.locale)}</td>
-              <td class="font-mono">
-                <strong>${currConfig.symbol}${amtConverted.toLocaleString(currConfig.locale)}</strong>
-                ${saleNoteHtml}
-              </td>
-              <td class="font-mono" style="color: var(--text-muted);">${feeConverted > 0 ? `${currConfig.symbol}${feeConverted.toLocaleString(currConfig.locale)}` : 'Gratis'}</td>
-              <td><span class="tx-ref-code" title="${t.reference_id}">${t.reference_id}</span></td>
-              <td><span class="sync-status" style="font-size: 10px;">${t.status || 'COMPLETED'}</span></td>
-            </tr>
-          `;
-        });
-        tableBody.innerHTML = rowsHtml;
-      }
-    }
-
-    // 4. Render Mobile Cards
-    if (mobileCards) {
-      if (filtered.length === 0) {
-        mobileCards.innerHTML = `
-          <div style="text-align: center; padding: 32px; color: var(--text-muted); font-size: 13px;">
-            ${emptyMsg}
-          </div>
-        `;
-      } else {
-        let cardsHtml = '';
-        filtered.forEach(t => {
-          const dt = t.tx_timestamp ? new Date(t.tx_timestamp) : new Date();
-          const dateStr = dt.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' WIB';
-
-          const isBuy = t.type === 'BUY';
-          const isSell = t.type === 'SELL';
-          const isDeposit = t.type === 'DEPOSIT';
-          const badgeClass = isBuy ? 'badge-tx-buy' : isSell ? 'badge-tx-sell' : isDeposit ? 'badge-tx-deposit' : 'badge-tx-withdraw';
-          const badgeText = isBuy ? 'Beli' : isSell ? 'Jual' : isDeposit ? 'Deposit' : t.type;
-
-          let rateConverted, amtConverted, feeConverted, pnlConverted;
-          const isCurrentIdr = (activeCurrencyCode === 'IDR');
-
-          if (isCurrentIdr) {
-            rateConverted = Math.round(parseFloat(t.rate_idr) || 0);
-            amtConverted = Math.round(parseFloat(t.amount_idr) || 0);
-            feeConverted = Math.round(parseFloat(t.fee_idr) || 0);
-            if (isSell && typeof t.sale_pnl_idr === 'number') {
-              pnlConverted = Math.round(t.sale_pnl_idr || 0);
-            }
-          } else {
-            const effectiveUsdRate = usdRate || 17800;
-            const rateUsd = (parseFloat(t.rate_idr) || 0) / effectiveUsdRate;
-            rateConverted = Math.round(rateUsd * currConfig.rate);
-
-            const amtUsd = (parseFloat(t.amount_idr) || 0) / effectiveUsdRate;
-            amtConverted = Math.round(amtUsd * currConfig.rate);
-
-            const feeUsd = (parseFloat(t.fee_idr) || 0) / effectiveUsdRate;
-            feeConverted = Math.round(feeUsd * currConfig.rate);
-
-            if (isSell && typeof t.sale_pnl_idr === 'number') {
-              pnlConverted = Math.round(((t.sale_pnl_idr || 0) / effectiveUsdRate) * currConfig.rate);
-            }
-          }
-
-          const units = parseFloat(t.quantity || 0).toLocaleString('en-US', { maximumFractionDigits: 6 });
-
-          let saleNoteHtml = '';
-          if (isSell && typeof t.sale_pnl_idr === 'number') {
-            const isProfit = t.sale_pnl_idr >= 0;
-            saleNoteHtml = `<div class="${isProfit ? 'mono-up' : 'mono-down'}" style="font-size: 11px; margin-top: 2px;">PNL: ${isProfit ? '+' : ''}${currConfig.symbol}${pnlConverted.toLocaleString(currConfig.locale)}</div>`;
-          }
-
-          cardsHtml += `
-            <div class="tx-card">
-              <div class="tx-card-header">
-                <span class="badge-tx ${badgeClass}">${badgeText} ${t.asset}</span>
-                <span class="tx-card-time">${dateStr}</span>
-              </div>
-              <div class="tx-card-body">
-                <div class="tx-card-field">
-                  <span class="tx-card-label">Jumlah Unit</span>
-                  <span class="tx-card-val font-mono">${units} ${t.asset}</span>
-                </div>
-                <div class="tx-card-field">
-                  <span class="tx-card-label">Total Nilai</span>
-                  <span class="tx-card-val font-mono">${currConfig.symbol}${amtConverted.toLocaleString(currConfig.locale)}</span>
-                  ${saleNoteHtml}
-                </div>
-                <div class="tx-card-field">
-                  <span class="tx-card-label">Harga / Kurs</span>
-                  <span class="tx-card-val font-mono">${currConfig.symbol}${rateConverted.toLocaleString(currConfig.locale)}</span>
-                </div>
-                <div class="tx-card-field">
-                  <span class="tx-card-label">Status</span>
-                  <span class="tx-card-val" style="color: #38ef7d; font-size: 11.5px;">✓ Selesai</span>
-                </div>
-              </div>
-              <div class="tx-card-footer">
-                <span class="tx-ref-code">${t.reference_id}</span>
-                <span style="color: var(--text-muted); font-size: 10.5px;">Triv Exchange</span>
-              </div>
-            </div>
-          `;
-        });
-        mobileCards.innerHTML = cardsHtml;
-      }
-    }
-  }
-
-  // --- 10. INITIALIZATION & DYNAMIC ALLOCATION ENGINE ---
-  function renderHoldingsAndAllocations() {
-    const holdingsContainer = document.getElementById('holdings-panel-container');
-    const donutSegmentsGroup = document.getElementById('donut-segments-group');
-    const donutCenterVal = document.getElementById('donut-center-val');
-    const donutCenterSub = document.getElementById('donut-center-sub');
-    const legendGrid = document.getElementById('allocation-legend-grid');
-    if (liveCryptoPrices && liveCryptoPrices.USD_IDR > 0) {
-      CURRENCIES.IDR.rate = liveCryptoPrices.USD_IDR;
-    }
-    const currConfig = CURRENCIES[activeCurrencyCode] || CURRENCIES.USD;
-
-    // 1. Render Holdings Panel
-    if (holdingsContainer) {
-      if (!currentHoldings || currentHoldings.length === 0) {
-        holdingsContainer.innerHTML = `
-          <div class="empty-holdings-card">
-            <div class="empty-icon">🛡️</div>
-            <div class="empty-title">Ledger Bersih (Saldo ${currConfig.symbol}0)</div>
-            <div class="empty-desc">
-              Belum ada transaksi tercatat. Kirimkan screenshot struk transaksi Triv ke Telegram Sentinel Bot (<a href="https://t.me/SevntinelBot" target="_blank" rel="noopener">@SevntinelBot</a>) untuk mencatat transaksi dan aset pertama.
-            </div>
-          </div>
-        `;
-      } else {
-        let html = '';
-        currentHoldings.forEach(h => {
-          const theme = getAssetTheme(h.code);
-          const isCrypto = h.code !== 'CASH';
-
-          let valConverted = 0;
-          let avgConverted = 0;
-          let liveConverted = 0;
-          let pnlConverted = 0;
-
-          if (activeCurrencyCode === 'IDR') {
-            valConverted = typeof h.valueIdr === 'number' ? h.valueIdr : Math.round((h.valueUsd || 0) * currConfig.rate);
-            avgConverted = typeof h.avgBuyPriceIdr === 'number' ? h.avgBuyPriceIdr : Math.round((h.avgBuyPriceUsd || 0) * currConfig.rate);
-            liveConverted = typeof h.currentPriceIdr === 'number' ? h.currentPriceIdr : Math.round((h.currentPriceUsd || 0) * currConfig.rate);
-            pnlConverted = typeof h.unrealizedPnlIdr === 'number' ? h.unrealizedPnlIdr : Math.round((h.unrealizedPnlUsd || 0) * currConfig.rate);
-          } else if (activeCurrencyCode === 'USD') {
-            valConverted = h.valueUsd || 0;
-            avgConverted = h.avgBuyPriceUsd || 0;
-            liveConverted = h.currentPriceUsd || 0;
-            pnlConverted = h.unrealizedPnlUsd || 0;
-          } else {
-            valConverted = Math.round((h.valueUsd || 0) * currConfig.rate);
-            avgConverted = Math.round((h.avgBuyPriceUsd || 0) * currConfig.rate);
-            liveConverted = Math.round((h.currentPriceUsd || 0) * currConfig.rate);
-            pnlConverted = Math.round((h.unrealizedPnlUsd || 0) * currConfig.rate);
-          }
-
-          const valFormatted = activeCurrencyCode === 'USD'
-            ? valConverted.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-            : Math.round(valConverted).toLocaleString(currConfig.locale);
-
-          const pnlPct = typeof h.unrealizedPnlPct === 'number' ? h.unrealizedPnlPct : 0;
-          const isProfit = pnlPct >= 0;
-
-          // Subtitles for units & prices
-          let unitsSubText = h.unitsText;
-          let metricSubText = '';
-          if (isCrypto && avgConverted > 0) {
-            unitsSubText += ` · Beli: ${currConfig.symbol}${Math.round(avgConverted).toLocaleString(currConfig.locale)}`;
-            metricSubText = `<div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">Harga Live: ${currConfig.symbol}${Math.round(liveConverted).toLocaleString(currConfig.locale)}</div>`;
-          }
-
-          const changeBadgeText = isCrypto
-            ? `${isProfit ? '▲ +' : '▼ '}${pnlPct.toFixed(1)}% (${currConfig.symbol}${Math.abs(Math.round(pnlConverted)).toLocaleString(currConfig.locale)})`
-            : 'Cadangan Kas (Stabil)';
-
-          html += `
-            <article class="holding-row" data-holding="${h.code.toLowerCase()}">
-              <div class="col-asset">
-                <div class="asset-icon" aria-hidden="true" style="border-color: rgba(255,255,255,0.15);">${theme.icon}</div>
-                <div class="asset-details">
-                  <h3 class="asset-name">${h.name}</h3>
-                  <span class="asset-units">${unitsSubText}</span>
-                </div>
-              </div>
-
-              <div class="col-metric">
-                <div class="col-label">Valuasi Terkonversi</div>
-                <div class="col-value asset-converted-val odometer" data-asset-code="${h.code}" data-base-usd="${h.valueUsd}">${currConfig.symbol}${valFormatted}</div>
-                ${metricSubText}
-              </div>
-
-              <div class="col-metric">
-                <div class="col-label">${isCrypto ? 'PNL' : 'Status Cadangan'}</div>
-                <div class="change-tag ${isCrypto ? (isProfit ? 'mono-up' : 'mono-down') : ''}" style="${!isCrypto ? 'background: rgba(255,255,255,0.06); color: var(--text-secondary);' : ''}">
-                  ${changeBadgeText}
-                </div>
-              </div>
-
-              <div class="col-allocation">
-                <div class="col-label flex-between">
-                  <span>Alokasi Total</span>
-                  <span class="alloc-num">${h.allocationPct}%</span>
-                </div>
-                <div class="track" title="Alokasi ${h.allocationPct}% dari total portofolio">
-                  <div class="fill" style="width: ${h.allocationPct}%; background: ${theme.color};"></div>
-                </div>
-              </div>
-            </article>
-          `;
-        });
-        holdingsContainer.innerHTML = html;
-      }
-    }
-
-    // 2. Render Donut Segments and Center Label
-    const circumference = 339.3;
-    if (donutCenterVal) {
-      donutCenterVal.textContent = currentHoldings ? currentHoldings.length : 0;
-    }
-    if (donutCenterSub) {
-      donutCenterSub.textContent = (!currentHoldings || currentHoldings.length === 0) ? 'Aset' : 'Klasifikasi';
-    }
-
-    if (donutSegmentsGroup) {
-      donutSegmentsGroup.innerHTML = '';
-      if (currentHoldings && currentHoldings.length > 0) {
-        let accumOffset = 0;
-        currentHoldings.forEach(h => {
-          const theme = getAssetTheme(h.code);
-          const segLen = Math.max(0.5, (h.allocationPct / 100) * circumference);
-          const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-          circle.setAttribute('class', `donut-segment segment-${h.code.toLowerCase()}`);
-          circle.setAttribute('cx', '70');
-          circle.setAttribute('cy', '70');
-          circle.setAttribute('r', '54');
-          circle.setAttribute('stroke', theme.color);
-          circle.setAttribute('stroke-dasharray', `${segLen.toFixed(1)} ${circumference.toFixed(1)}`);
-          circle.setAttribute('stroke-dashoffset', `${(-accumOffset).toFixed(1)}`);
-          circle.setAttribute('data-asset', h.name);
-          circle.setAttribute('data-target', h.code.toLowerCase());
-          circle.setAttribute('data-pct', `${h.allocationPct}%`);
-          donutSegmentsGroup.appendChild(circle);
-          accumOffset += segLen;
-        });
-      }
-    }
-
-    // 3. Render Allocation Legend Grid
-    if (legendGrid) {
-      if (!currentHoldings || currentHoldings.length === 0) {
-        legendGrid.innerHTML = '<div class="empty-legend">Menunggu data aset dari transaksi ledger...</div>';
-      } else {
-        let legendHtml = '';
-        currentHoldings.forEach(h => {
-          const theme = getAssetTheme(h.code);
-          legendHtml += `
-            <div class="legend-item" data-target="${h.code.toLowerCase()}">
-              <div class="legend-left">
-                <span class="legend-swatch" style="background: ${theme.color};"></span>
-                <div class="legend-info">
-                  <span class="legend-name">${h.name}</span>
-                  <span class="legend-sub">${h.unitsText}</span>
-                </div>
-              </div>
-              <div class="legend-pct">${h.allocationPct}%</div>
-            </div>
-          `;
-        });
-        legendGrid.innerHTML = legendHtml;
-      }
-    }
-
-    // 4. Update Performance Badge
-    const badgeGrowthVal = document.getElementById('badge-growth-val');
-    const badgePeriod = document.querySelector('.badge-period');
-    if (badgeGrowthVal) {
-      let totalCostUsd = 0;
-      let totalCryptoValUsd = 0;
-      currentHoldings.forEach(h => {
-        if (h.code !== 'CASH') {
-          totalCostUsd += (h.totalCostUsd || 0);
-          totalCryptoValUsd += (h.valueUsd || 0);
+    // Probability timeframe pills
+    document.querySelectorAll('[data-prob-range]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.probRange = btn.dataset.probRange;
+        document.querySelectorAll('[data-prob-range]').forEach(b => b.classList.toggle('active', b === btn));
+        if (state.selectedMarket) {
+          loadProbabilityHistory(state.selectedMarket.tokenId, state.probRange);
         }
       });
-      if (totalCostUsd > 0) {
-        const growthPct = ((totalCryptoValUsd - totalCostUsd) / totalCostUsd) * 100;
-        const sign = growthPct >= 0 ? '+' : '';
-        badgeGrowthVal.textContent = `${sign}${growthPct.toFixed(1)}%`;
-        if (badgePeriod) badgePeriod.textContent = 'bulan ini';
-      } else if (REALIZED_PNL_USD > 0) {
-        badgeGrowthVal.textContent = `+$${REALIZED_PNL_USD.toLocaleString('en-US')}`;
-        if (badgePeriod) badgePeriod.textContent = 'PNL terealisasi';
-      } else {
-        badgeGrowthVal.textContent = '100%';
-        if (badgePeriod) badgePeriod.textContent = 'kas aman';
-      }
-    }
+    });
 
-    // 5. Update Dynamic Market Ticker Bar (Strictly reflects held assets)
-    renderMarketTicker();
-
-    // Rebind Donut & Legend hover interactions
-    bindAllocationInteractions();
-  }
-
-  // --- 11. DYNAMIC AVERAGE ASSET ENTRY PRICE BAR ---
-  // Menampilkan harga beli rata-rata (Weighted Average / DCA) untuk setiap aset yang sedang dipegang.
-  // Otomatis berubah setiap kali ada pembelian baru di ledger, dan menampilkan status PnL live terhadap avg price.
-  function renderMarketTicker() {
-    const scrollContainer = document.getElementById('ticker-items-scroll');
-    const badgeEl = document.getElementById('ticker-source-badge');
-    if (!scrollContainer) return;
-
-    // Filter aset kripto aktif yang memiliki saldo > 0
-    const activeCryptos = (currentHoldings || []).filter(h => h.code !== 'CASH' && h.quantity > 0.000001);
-    const usdIdrRate = liveCryptoPrices.USD_IDR || CURRENCIES.IDR.rate || 17840;
-
-    let chipsHtml = '';
-
-    if (activeCryptos.length === 0) {
-      chipsHtml = `
-        <div class="ticker-chip chip-cash-status">
-          <span class="chip-coin">KAS</span>
-          <span class="chip-price font-mono">100% Cadangan Tunai</span>
-          <span class="chip-change mono-neutral">Liquid</span>
-        </div>
-      `;
-      if (badgeEl) badgeEl.textContent = 'Belum Ada Posisi Aset Aktif';
-    } else {
-      activeCryptos.forEach(c => {
-        const code = c.code.toUpperCase();
-        const avgIdr = (typeof c.avgBuyPriceIdr === 'number' && c.avgBuyPriceIdr > 0)
-          ? c.avgBuyPriceIdr
-          : (c.quantity > 0 && c.totalCostIdr > 0 ? Math.round(c.totalCostIdr / c.quantity) : 0);
-        const avgUsd = (typeof c.avgBuyPriceUsd === 'number' && c.avgBuyPriceUsd > 0)
-          ? c.avgBuyPriceUsd
-          : (avgIdr > 0 && usdIdrRate > 0 ? avgIdr / usdIdrRate : 0);
-
-        let avgFormatted = '$0.00';
-        if (activeCurrencyCode === 'IDR') {
-          avgFormatted = `Rp ${Math.round(avgIdr).toLocaleString('en-US')}`;
-        } else {
-          avgFormatted = avgUsd >= 1000
-            ? `$${avgUsd.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
-            : `$${avgUsd.toFixed(2)}`;
-        }
-
-        // Hitung selisih harga pasar saat ini terhadap harga rata-rata beli (PnL %)
-        const liveUsd = (liveCryptoPrices[code] && liveCryptoPrices[code].usd)
-          ? liveCryptoPrices[code].usd
-          : (c.currentPriceUsd || 0);
-        let pnlPct = typeof c.unrealizedPnlPct === 'number' ? c.unrealizedPnlPct : null;
-        if (liveUsd > 0 && avgUsd > 0) {
-          pnlPct = ((liveUsd - avgUsd) / avgUsd) * 100;
-        }
-
-        let pnlBadgeHtml = '';
-        if (typeof pnlPct === 'number' && !isNaN(pnlPct)) {
-          const pnlSign = pnlPct >= 0 ? '+' : '';
-          const pnlClass = pnlPct > 0.05 ? 'mono-up' : (pnlPct < -0.05 ? 'mono-down' : 'mono-neutral');
-          pnlBadgeHtml = `<span class="chip-change ${pnlClass}">${pnlSign}${pnlPct.toFixed(1)}%</span>`;
-        }
-
-        const tooltipText = `Rata-rata beli ${c.name || code}: $${avgUsd.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} (Rp ${Math.round(avgIdr).toLocaleString('en-US')})`;
-
-        chipsHtml += `
-          <div class="ticker-chip" id="ticker-chip-${code.toLowerCase()}" title="${tooltipText}">
-            <span class="chip-coin">${code} Avg</span>
-            <span class="chip-price font-mono" id="ticker-${code.toLowerCase()}-val">${avgFormatted}</span>
-            ${pnlBadgeHtml}
-          </div>
-        `;
+    // Probability direction filter (Matrix)
+    document.querySelectorAll('[data-btc-dir]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.probDirFilter = btn.dataset.btcDir;
+        document.querySelectorAll('[data-btc-dir]').forEach(b => b.classList.toggle('active', b === btn));
+        renderBtcMatrix();
       });
+    });
 
-      if (badgeEl) {
-        badgeEl.textContent = 'Weighted Avg · Auto DCA Ledger';
-      }
-    }
+    // Probability Picker modal
+    const openPicker = () => {
+      renderMarketPickerList();
+      openModal('market-picker-modal');
+    };
+    $('open-market-picker-btn')?.addEventListener('click', openPicker);
+    $('open-all-markets-btn')?.addEventListener('click', openPicker);
 
-    scrollContainer.innerHTML = chipsHtml;
+    $('market-picker-search')?.addEventListener('input', (e) => {
+      state.pickerSearch = e.target.value;
+      renderMarketPickerList();
+    });
+
+    document.querySelectorAll('[data-picker-dir]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.pickerDirFilter = btn.dataset.pickerDir;
+        document.querySelectorAll('[data-picker-dir]').forEach(b => b.classList.toggle('active', b === btn));
+        renderMarketPickerList();
+      });
+    });
+
+    $('prob-refresh-btn')?.addEventListener('click', () => {
+      loadPolymarketBitcoin(true);
+      showToast('Refreshing live Polymarket BTC data...');
+    });
+
+    $('open-market-details-btn')?.addEventListener('click', openMarketDetailsModal);
+    $('prob-info-tip')?.addEventListener('click', () => {
+      showToast('Implied probability derived directly from live Polymarket Bitcoin orderbooks.');
+    });
+
+    // Copy Discord invite
+    $('copy-discord-link-btn')?.addEventListener('click', () => {
+      navigator.clipboard?.writeText(DISCORD_URL);
+      showToast('Discord link copied: discord.gg/qMZsw34Qby');
+    });
+
+    // Canvas hover tooltips
+    bindCanvasHover(
+      'portfolio-chart',
+      'pf-chart-tooltip',
+      () => state.pfChartSeries,
+      drawPortfolioChart,
+      (lbl, val) => `${lbl} · ${state.currency === 'IDR' ? 'Rp ' + Math.round(val).toLocaleString('en-US') : '$' + Math.round(val).toLocaleString('en-US')}`
+    );
+
+    bindCanvasHover(
+      'probability-chart',
+      'prob-chart-tooltip',
+      getProbabilitySeries,
+      drawProbabilityChart,
+      (lbl, val) => `${lbl} · ${val.toFixed(1)}%`
+    );
+
+    // Handle browser back/forward
+    window.addEventListener('popstate', () => {
+      navigateTo(detectInitialView(), false);
+    });
+
+    // Resize redraw (debounced)
+    let resizeTimer;
+    window.addEventListener('resize', () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => {
+        if (state.activeView === 'portfolio') drawPortfolioChart();
+        if (state.activeView === 'probability') {
+          drawProbabilityChart();
+          drawProbabilitySparkline();
+        }
+      }, 120);
+    });
   }
 
-  // --- 10.5 REAL-TIME USD/IDR FOREX POLLER (1:1 PARITY) ---
-  async function fetchLiveForexRates() {
-    try {
-      let idrRate = null;
+  // =========================================================================
+  // 10. BOOTSTRAP
+  // =========================================================================
+  function init() {
+    bindEvents();
+    renderCommunityDiscussions();
+    navigateTo(detectInitialView(), false);
 
-      // 1. Primary: open.er-api.com (real-time USD/IDR exchange rate)
-      try {
-        const res = await fetch('https://open.er-api.com/v6/latest/USD');
-        if (res.ok) {
-          const data = await res.json();
-          if (data?.rates?.IDR && data.rates.IDR > 10000) {
-            idrRate = Math.round(data.rates.IDR);
-          }
-        }
-      } catch (e) {}
-
-      // 2. Fallback: jsDelivr currency-api
-      if (!idrRate) {
-        try {
-          const res = await fetch('https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.json');
-          if (res.ok) {
-            const data = await res.json();
-            if (data?.usd?.idr && data.usd.idr > 10000) {
-              idrRate = Math.round(data.usd.idr);
-            }
-          }
-        } catch (e) {}
-      }
-
-      if (idrRate) {
-        liveCryptoPrices.USD_IDR = idrRate;
-        CURRENCIES.IDR.rate = idrRate;
-        renderMarketTicker();
-
-        if (activeCurrencyCode === 'IDR') {
-          updateCurrencyUI('IDR', false);
-          renderTransactions(activeTxFilter);
-        }
-      }
-    } catch (err) {
-      console.warn('Live USD/IDR forex poller warning:', err.message);
-    }
+    // Load all live data feeds in parallel
+    loadPortfolioData();
+    loadResearchPapers();
+    loadPolymarketBitcoin(false);
   }
 
-  // --- 11. 24/7 REALTIME LIVE CRYPTO MARKET POLLER ---
-  async function fetchLiveMarketPrices() {
-    try {
-      let btcUsd = null;
-      let hypeUsd = null;
-      let rawUsdtIdr = null;
-
-      // 1. Fetch Binance ticker for BTC (Primary Spot Gold Standard)
-      try {
-        const bRes = await fetch('https://api.binance.com/api/v3/ticker/price?symbol=BTCUSDT');
-        if (bRes.ok) {
-          const bData = await bRes.json();
-          const p = parseFloat(bData.price);
-          if (p > 0) btcUsd = parseFloat(p.toFixed(2));
-        }
-      } catch (e) {}
-
-      // 2. Fetch Hyperliquid official L1 API (Primary for HYPE & fallback for BTC)
-      try {
-        const hlRes = await fetch('https://api.hyperliquid.xyz/info', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ type: 'allMids' })
-        });
-        if (hlRes.ok) {
-          const mids = await hlRes.json();
-          if (mids.HYPE) {
-            const hp = parseFloat(mids.HYPE);
-            if (hp > 0) hypeUsd = parseFloat(hp.toFixed(2));
-          }
-          if (!btcUsd && mids.BTC) {
-            const bp = parseFloat(mids.BTC);
-            if (bp > 0) btcUsd = parseFloat(bp.toFixed(2));
-          }
-        }
-      } catch (e) {}
-
-      // 2.5 CoinGecko fallback for BTC & HYPE if primary failed or blocked by ISP
-      if (!btcUsd || !hypeUsd) {
-        try {
-          const cgRes = await fetch('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,hyperliquid&vs_currencies=usd,idr');
-          if (cgRes.ok) {
-            const cgData = await cgRes.json();
-            if (!btcUsd && cgData.bitcoin && cgData.bitcoin.usd) {
-              btcUsd = parseFloat(cgData.bitcoin.usd);
-            }
-            if (!hypeUsd && cgData.hyperliquid && cgData.hyperliquid.usd) {
-              hypeUsd = parseFloat(cgData.hyperliquid.usd);
-            }
-            if (!rawUsdtIdr && cgData.bitcoin && cgData.bitcoin.usd && cgData.bitcoin.idr) {
-              const impliedIdrRate = Math.round(cgData.bitcoin.idr / cgData.bitcoin.usd);
-              if (impliedIdrRate > 10000 && impliedIdrRate < 25000) {
-                rawUsdtIdr = impliedIdrRate;
-              }
-            }
-          }
-        } catch (e) {}
-      }
-
-      // 3. Fetch Binance USDTIDR bookTicker for live stable crypto USD/IDR rate (Mid-Market Benchmark)
-      try {
-        const idrRes = await fetch('https://api.binance.com/api/v3/ticker/bookTicker?symbol=USDTIDR');
-        if (idrRes.ok) {
-          const idrData = await idrRes.json();
-          const bid = parseFloat(idrData.bidPrice);
-          const ask = parseFloat(idrData.askPrice);
-          if (bid > 10000 && ask < 25000) {
-            rawUsdtIdr = (bid + ask) / 2;
-          }
-        }
-      } catch (e) {}
-
-      // Fallback single price ticker for USDTIDR
-      if (!rawUsdtIdr) {
-        try {
-          const idrSingle = await fetch('https://api.binance.com/api/v3/ticker/price?symbol=USDTIDR');
-          if (idrSingle.ok) {
-            const sData = await idrSingle.json();
-            const sp = parseFloat(sData.price);
-            if (sp > 10000 && sp < 25000) rawUsdtIdr = sp;
-          }
-        } catch (e) {}
-      }
-
-      // 4. Update in-memory live prices with responsive forex rate
-      if (btcUsd) liveCryptoPrices.BTC.usd = btcUsd;
-      if (hypeUsd) liveCryptoPrices.HYPE.usd = hypeUsd;
-      if (rawUsdtIdr && rawUsdtIdr > 10000 && rawUsdtIdr < 25000) {
-        const roundedRate = Math.round(rawUsdtIdr);
-        liveCryptoPrices.USD_IDR = roundedRate;
-        CURRENCIES.IDR.rate = roundedRate;
-      } else if (CURRENCIES.IDR.rate > 0) {
-        liveCryptoPrices.USD_IDR = Math.round(CURRENCIES.IDR.rate);
-      }
-
-      // Update Ticker Chips dynamically
-      renderMarketTicker();
-
-      // Recalculate Holdings and Portfolio Valuation Dynamically in Real-time (1:1 Native Precision)
-      if (currentHoldings && currentHoldings.length > 0) {
-        const rate = liveCryptoPrices.USD_IDR || CURRENCIES.IDR.rate || 17840;
-        CURRENCIES.IDR.rate = rate;
-        let newTotalUsd = 0;
-
-        currentHoldings.forEach(h => {
-          if (h.code !== 'CASH') {
-            const livePriceUsd = (liveCryptoPrices[h.code] && liveCryptoPrices[h.code].usd)
-              ? liveCryptoPrices[h.code].usd
-              : (h.currentPriceUsd || 0);
-
-            if (livePriceUsd > 0) {
-              h.currentPriceUsd = livePriceUsd;
-              h.currentPriceIdr = Math.round(livePriceUsd * rate);
-              h.valueUsd = parseFloat((h.quantity * livePriceUsd).toFixed(2));
-              h.valueIdr = Math.round(h.quantity * h.currentPriceIdr);
-
-              const costIdr = h.totalCostIdr || 0;
-              const costUsd = h.totalCostUsd || (costIdr / rate) || 0;
-
-              h.unrealizedPnlIdr = h.valueIdr - costIdr;
-              h.unrealizedPnlUsd = parseFloat((h.valueUsd - costUsd).toFixed(2));
-              h.unrealizedPnlPct = costUsd > 0 ? parseFloat(((h.unrealizedPnlUsd / costUsd) * 100).toFixed(2)) : 0;
-              h.change30d = (h.unrealizedPnlPct >= 0 ? '+' : '') + h.unrealizedPnlPct.toFixed(1) + '%';
-            }
-          }
-          newTotalUsd += (h.valueUsd || 0);
-        });
-
-        // Sensitivity threshold check: only trigger odometer animation if total changed by >= $0.05
-        const priceChanged = Math.abs(BASE_TOTAL_USD - newTotalUsd) >= 0.05;
-        BASE_TOTAL_USD = parseFloat(newTotalUsd.toFixed(2));
-        currentHoldings.forEach(h => {
-          h.allocationPct = BASE_TOTAL_USD > 0
-            ? parseFloat(((h.valueUsd / BASE_TOTAL_USD) * 100).toFixed(1))
-            : 0;
-        });
-
-        renderHoldingsAndAllocations();
-        renderMarketTicker();
-        if (priceChanged) {
-          updateCurrencyUI(activeCurrencyCode, false);
-        }
-      }
-    } catch (err) {
-      console.warn('Realtime price ticker warning:', err.message);
-    }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
   }
-
-  let lastSyncSuccess = Date.now();
-
-  async function syncPortfolioFromBackend() {
-    try {
-      let data = null;
-
-      // 1. Try relative /api/portfolio/summary with cache buster
-      try {
-        const res = await fetch('/api/portfolio/summary?t=' + Date.now());
-        if (res.ok) data = await res.json();
-      } catch (e) {}
-
-      // 2. Try ./data/portfolio.json (works on GitHub Pages static hosting)
-      if (!data || typeof data.totalValuationUsd !== 'number') {
-        try {
-          const resStatic = await fetch('./data/portfolio.json?t=' + Date.now());
-          if (resStatic.ok) data = await resStatic.json();
-        } catch (e) {}
-      }
-
-      // 2.5 Try raw GitHub repository data for instantaneous updates
-      if (!data || typeof data.totalValuationUsd !== 'number') {
-        try {
-          const resRaw = await fetch('https://raw.githubusercontent.com/ryuukage-byte/almere/main/data/portfolio.json?t=' + Date.now());
-          if (resRaw.ok) data = await resRaw.json();
-        } catch (e) {}
-      }
-
-      // 3. Try local node server directly (http://127.0.0.1:4173)
-      if (!data || typeof data.totalValuationUsd !== 'number') {
-        try {
-          const resLocal = await fetch('http://127.0.0.1:4173/api/portfolio/summary?t=' + Date.now());
-          if (resLocal.ok) data = await resLocal.json();
-        } catch (e) {}
-      }
-
-      if (!data || typeof data.totalValuationUsd !== 'number') return;
-
-      const txCount = Array.isArray(data.transactions) ? data.transactions.length : (data.transactionCount || 0);
-      const isNewData = !lastBackendUpdated || (data.lastUpdated && data.lastUpdated !== lastBackendUpdated) || (txCount !== currentTransactions.length);
-
-      if (isNewData) {
-        lastBackendUpdated = data.lastUpdated || Date.now().toString();
-        if (Array.isArray(data.transactions)) {
-          currentTransactions = data.transactions;
-        }
-        if (typeof data.realizedPnlUsd === 'number') REALIZED_PNL_USD = data.realizedPnlUsd;
-        if (typeof data.realizedPnlIdr === 'number') REALIZED_PNL_IDR = data.realizedPnlIdr;
-
-        if (typeof data.totalInvestedIdr === 'number' && data.totalInvestedIdr >= 0) {
-          TOTAL_INVESTED_IDR = data.totalInvestedIdr;
-        } else if (Array.isArray(data.holdings)) {
-          TOTAL_INVESTED_IDR = data.holdings.reduce((sum, h) => sum + (h.totalCostIdr || 0), 0);
-        }
-        renderAumInvested();
-
-        if (data.historical && typeof data.historical === 'object' && Object.keys(data.historical).length > 0) {
-          HISTORICAL_PROFILES = data.historical;
-          renderHistoricalChart();
-        }
-
-        if (data.forexRates && typeof data.forexRates === 'object') {
-          Object.keys(CURRENCIES).forEach(code => {
-            if (code === 'USD') return;
-            if (typeof data.forexRates[code] === 'number') {
-              CURRENCIES[code].rate = data.forexRates[code];
-            }
-          });
-        }
-        if (data.usdIdrRate) {
-          liveCryptoPrices.USD_IDR = data.usdIdrRate;
-          CURRENCIES.IDR.rate = data.usdIdrRate;
-        }
-        if (data.marketPrices) {
-          if (data.marketPrices.BTC?.usd && (!liveCryptoPrices.BTC || !liveCryptoPrices.BTC.usd)) {
-            liveCryptoPrices.BTC = { usd: data.marketPrices.BTC.usd };
-          }
-          if (data.marketPrices.HYPE?.usd && (!liveCryptoPrices.HYPE || !liveCryptoPrices.HYPE.usd)) {
-            liveCryptoPrices.HYPE = { usd: data.marketPrices.HYPE.usd };
-          }
-        }
-
-        // Synchronize currentHoldings directly with backend holdings list
-        // Remove any holding that no longer exists in data.holdings (e.g. liquidated CASH or sold assets)
-        const incomingCodes = new Set((data.holdings || []).map(h => h.code));
-        currentHoldings = currentHoldings.filter(h => incomingCodes.has(h.code));
-
-        (data.holdings || []).forEach(dh => {
-          const match = currentHoldings.find(h => h.code === dh.code);
-          if (match) {
-            match.name = dh.name;
-            match.quantity = dh.quantity;
-            match.unitsText = dh.unitsText;
-            match.totalCostIdr = dh.totalCostIdr;
-            match.totalCostUsd = dh.totalCostUsd;
-            match.avgBuyPriceIdr = dh.avgBuyPriceIdr;
-            match.avgBuyPriceUsd = dh.avgBuyPriceUsd;
-            match.change30d = dh.change30d;
-            if (dh.code === 'CASH') {
-              match.valueUsd = dh.valueUsd;
-              match.valueIdr = dh.valueIdr;
-            }
-          } else {
-            currentHoldings.push({ ...dh });
-          }
-        });
-
-        // Recompute allocations and totals based on live prices
-        const rate = liveCryptoPrices.USD_IDR || CURRENCIES.IDR.rate || 17840;
-        let newTotalUsd = 0;
-        currentHoldings.forEach(h => {
-          if (h.code !== 'CASH') {
-            const livePriceUsd = (liveCryptoPrices[h.code] && liveCryptoPrices[h.code].usd)
-              ? liveCryptoPrices[h.code].usd
-              : (h.currentPriceUsd || 0);
-            if (livePriceUsd > 0) {
-              h.currentPriceUsd = livePriceUsd;
-              h.currentPriceIdr = Math.round(livePriceUsd * rate);
-              h.valueUsd = parseFloat((h.quantity * livePriceUsd).toFixed(2));
-              h.valueIdr = Math.round(h.quantity * h.currentPriceIdr);
-            }
-          }
-          newTotalUsd += (h.valueUsd || 0);
-        });
-
-        BASE_TOTAL_USD = parseFloat(newTotalUsd.toFixed(2));
-        currentHoldings.forEach(h => {
-          h.allocationPct = BASE_TOTAL_USD > 0
-            ? parseFloat(((h.valueUsd / BASE_TOTAL_USD) * 100).toFixed(1))
-            : 0;
-        });
-
-        renderHoldingsAndAllocations();
-        renderMarketTicker();
-        renderTransactions(activeTxFilter);
-        updateCurrencyUI(activeCurrencyCode, false);
-      }
-
-      lastSyncSuccess = Date.now();
-      const syncCounter = document.getElementById('sync-time-counter');
-      if (syncCounter) syncCounter.textContent = 'Baru saja';
-    } catch (err) {
-      console.warn('Portfolio sync warning:', err.message);
-    }
-  }
-
-  // Update sync timestamp indicator every 5s
-  setInterval(() => {
-    const syncCounter = document.getElementById('sync-time-counter');
-    if (!syncCounter) return;
-    const elapsedSec = Math.floor((Date.now() - lastSyncSuccess) / 1000);
-    if (elapsedSec < 10) {
-      syncCounter.textContent = 'Baru saja';
-    } else {
-      syncCounter.textContent = `${elapsedSec} detik lalu`;
-    }
-  }, 5000);
-
-  // --- 11.5 DYNAMIC CLIENT-SIDE HISTORICAL CANDLE POLLER (1:1 PARITY) ---
-  async function fetchClientHistoricalCandles() {
-    try {
-      const now = Date.now();
-      const [rBtc, rHype] = await Promise.all([
-        fetch('https://api.hyperliquid.xyz/info', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            type: 'candleSnapshot',
-            req: { coin: 'BTC', interval: '1d', startTime: now - 35 * 86400000, endTime: now }
-          })
-        }).then(r => r.json()).catch(() => []),
-        fetch('https://api.hyperliquid.xyz/info', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            type: 'candleSnapshot',
-            req: { coin: 'HYPE', interval: '1d', startTime: now - 35 * 86400000, endTime: now }
-          })
-        }).then(r => r.json()).catch(() => [])
-      ]);
-
-      if (Array.isArray(rBtc) && rBtc.length >= 7 && Array.isArray(rHype) && rHype.length >= 7) {
-        const btcQty = currentHoldings.find(h => h.code === 'BTC')?.quantity || 0.011913;
-        const hypeQty = currentHoldings.find(h => h.code === 'HYPE')?.quantity || 1.985574;
-
-        // Build 30D
-        const points30 = rBtc.slice(-31).map(bCandle => {
-          const hCandle = rHype.find(c => Math.abs(c.t - bCandle.t) < 43200000);
-          const bPrice = parseFloat(bCandle.c) || 0;
-          const hPrice = hCandle ? parseFloat(hCandle.c) : 0;
-          const val = Math.round((btcQty * bPrice) + (hypeQty * hPrice));
-          const label = new Date(bCandle.t).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
-          return { val, label };
-        });
-
-        if (points30.length > 0) {
-          HISTORICAL_PROFILES['30D'] = {
-            days: 30,
-            startUsd: points30[0].val,
-            dataPoints: points30.map((p, i) => i === points30.length - 1 ? (BASE_TOTAL_USD || p.val) : p.val),
-            labels: points30.map((p, i) => i === points30.length - 1 ? 'Hari ini' : p.label)
-          };
-
-          const pts7 = points30.slice(-8);
-          HISTORICAL_PROFILES['7D'] = {
-            days: 7,
-            startUsd: pts7[0].val,
-            dataPoints: pts7.map((p, i) => i === pts7.length - 1 ? (BASE_TOTAL_USD || p.val) : p.val),
-            labels: pts7.map((p, i) => i === pts7.length - 1 ? 'Hari ini' : p.label)
-          };
-
-          renderHistoricalChart();
-        }
-      }
-    } catch (e) {
-      // Keep static profile fallback
-    }
-  }
-
-  // Trigger initial UI rendering & live price loops
-  renderHoldingsAndAllocations();
-  updateCurrencyUI('USD', true);
-  renderHistoricalChart();
-  syncPortfolioFromBackend();
-  fetchLiveForexRates();
-  fetchLiveMarketPrices();
-  fetchClientHistoricalCandles();
-
-  // Polling intervals:
-  // 1. Live crypto market price movements every 15s (smooth, stable, non-volatile rate polling)
-  setInterval(fetchLiveMarketPrices, 15000);
-
-  // 1.5 Real-time Forex USD/IDR exchange rate every 60s
-  setInterval(fetchLiveForexRates, 60000);
-
-  // 1.8 Client-side historical daily candle poller every 5 minutes
-  setInterval(fetchClientHistoricalCandles, 300000);
-
-  // 2. Ledger sync every 20s to capture newly confirmed Triv transactions without race conditions
-  setInterval(syncPortfolioFromBackend, 20000);
-
 })();
-

@@ -19,12 +19,24 @@
       "destination": "/about.html"
     },
     {
+      "source": "/portfolio",
+      "destination": "/index.html"
+    },
+    {
       "source": "/research",
-      "destination": "/research.html"
+      "destination": "/index.html"
     },
     {
       "source": "/riset",
-      "destination": "/research.html"
+      "destination": "/index.html"
+    },
+    {
+      "source": "/probability",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/community",
+      "destination": "/index.html"
     }
   ]
 }

@@ -3,810 +3,1077 @@
 
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Almere & Co — Portofolio Investasi Publik</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>ALMERE&amp;CO. — Public Portfolio, Independent Research &amp; Bitcoin Probability</title>
   <meta name="description"
-    content="Halaman portofolio investasi publik milik Almere & Co. Transparansi kepemilikan aset secara real-time dan terverifikasi tanpa mengekspos wallet address.">
+    content="Almere & Co. — Transparent public investment portfolio, independent macro & crypto research, live Polymarket Bitcoin probabilities, and global investor community.">
+  <meta name="theme-color" content="#070707">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link
-    href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,500;1,9..144,300;1,9..144,400&family=Inter:wght@300;400;500;600&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400&display=swap"
     rel="stylesheet">
-  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-  <meta http-equiv="Pragma" content="no-cache">
-  <meta http-equiv="Expires" content="0">
-  <link rel="stylesheet" href="styles.css?v=2.7.8">
+  <link rel="stylesheet" href="styles.css?v=3.0.0">
 </head>
 
 <body>
-  <div class="background-mesh" aria-hidden="true"></div>
+  <div class="ambient-bg" aria-hidden="true"></div>
 
-  <div class="wrap">
-    <!-- Navigation Header -->
-    <header class="header">
-      <nav class="nav-container" aria-label="Navigasi Utama">
-        <a href="#hero" class="brand" aria-label="Almere &amp; Co Beranda">
-          <span class="dot"></span>
-          <span class="brand-text">Almere &amp; Co</span>
-        </a>
+  <!-- TOP HEADER -->
+  <header class="top-header">
+    <div class="app-container top-header-inner">
+      <a href="#home" class="brand-wordmark" data-nav="home" aria-label="Almere & Co Home">
+        ALMERE<span class="amp">&amp;</span>CO.
+      </a>
 
-        <div class="nav-links">
-          <a href="about.html" class="nav-link" id="nav-link-tentang">Tentang Kami</a>
-          <a href="research.html" class="nav-link" id="nav-link-research">Research</a>
+      <!-- Desktop Navigation -->
+      <nav class="desktop-nav" aria-label="Primary Navigation">
+        <button type="button" class="desktop-nav-btn" data-nav="home">Home</button>
+        <button type="button" class="desktop-nav-btn" data-nav="portfolio">Portfolio</button>
+        <button type="button" class="desktop-nav-btn" data-nav="research">Research</button>
+        <button type="button" class="desktop-nav-btn" data-nav="probability">Probability</button>
+        <button type="button" class="desktop-nav-btn" data-nav="community">Community</button>
+      </nav>
 
-          <!-- Sentinel Dropdown Menu -->
-          <div class="nav-item-dropdown" id="nav-sentinel-dropdown">
-            <button type="button" class="nav-link nav-link-trigger" id="nav-link-sentinel" aria-haspopup="true"
-              aria-expanded="false" aria-label="Menu Sentinel">
-              <span>Sentinel</span>
-              <svg class="nav-chevron" viewBox="0 0 16 16" width="10" height="10" fill="none" stroke="currentColor"
-                stroke-width="2" aria-hidden="true">
-                <path d="M4 6l4 4 4-4" />
-              </svg>
+      <div class="header-right">
+        <div class="currency-toggle" role="group" aria-label="Currency Switch">
+          <button type="button" class="currency-btn active" data-currency="IDR" aria-pressed="true">IDR</button>
+          <button type="button" class="currency-btn" data-currency="USD" aria-pressed="false">USD</button>
+        </div>
+
+        <a href="about.html" class="desktop-about-link">About</a>
+
+        <button type="button" class="menu-icon-btn" id="open-drawer-btn" aria-label="Open menu">
+          <span></span>
+          <span></span>
+          <span></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="app-container" style="padding-top: 12px;">
+
+    <!-- ==================================================================
+         VIEW 0: HOME (Executive Overview Hub)
+         ================================================================== -->
+    <section class="view-section" id="view-home" aria-label="Home">
+      <div class="editorial-hero">
+        <div class="hero-artwork globe" aria-hidden="true"></div>
+        <div class="hero-copy">
+          <div class="eyebrow-row">
+            <span class="eyebrow-line"></span>
+            <span class="eyebrow-text">Almere &amp; Co.</span>
+          </div>
+          <h1 class="hero-title">Transparent Capital.<br>Independent Intel.</h1>
+          <p class="hero-subtitle">Public investment portfolio, institutional research, live Bitcoin prediction markets, and a focused global community.</p>
+          <div class="hero-meta-bar">
+            <span class="live-badge">
+              <span class="live-dot"></span>
+              <span id="home-live-btc">BTC Live Syncing...</span>
+            </span>
+            <button type="button" class="btn-outline-gold" data-nav="portfolio" style="padding: 6px 14px; font-size: 0.78rem;">
+              Explore Portfolio &rarr;
             </button>
-            <div class="nav-sub-menu" id="sentinel-sub-menu" role="menu" aria-label="Menu Sentinel">
-              <button type="button" class="nav-sub-item sentinel-install-item" id="open-sentinel-install-btn"
-                role="menuitem">
-                <span class="sub-text">
-                  <span class="sub-title">Sentinel AI <span class="badge-coming-soon">Coming Soon</span></span>
-                  <span class="sub-desc">Node Monitoring &amp; On-chain Verifier</span>
-                </span>
-              </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4 Core Pillar Live Cards -->
+      <div class="home-quick-grid">
+        <button type="button" class="lux-card lux-card-interactive home-pillar-card" data-nav="portfolio">
+          <div class="pillar-card-top">
+            <span class="pillar-tag">01 &middot; Portfolio</span>
+            <span class="arrow-circle" aria-hidden="true">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 8h10M9 4l4 4-4 4"/></svg>
+            </span>
+          </div>
+          <div>
+            <div class="pillar-metric tabular" id="home-kpi-portfolio">Rp —</div>
+            <div class="pillar-sub" id="home-kpi-portfolio-sub">Public holdings &amp; audited ledger</div>
+          </div>
+        </button>
+
+        <button type="button" class="lux-card lux-card-interactive home-pillar-card" data-nav="research">
+          <div class="pillar-card-top">
+            <span class="pillar-tag">02 &middot; Research</span>
+            <span class="arrow-circle" aria-hidden="true">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 8h10M9 4l4 4-4 4"/></svg>
+            </span>
+          </div>
+          <div>
+            <div class="pillar-metric tabular" id="home-kpi-research">5 Papers</div>
+            <div class="pillar-sub">Macro, Crypto &amp; Geopolitical analysis</div>
+          </div>
+        </button>
+
+        <button type="button" class="lux-card lux-card-interactive home-pillar-card" data-nav="probability">
+          <div class="pillar-card-top">
+            <span class="pillar-tag">03 &middot; Probability</span>
+            <span class="arrow-circle" aria-hidden="true">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 8h10M9 4l4 4-4 4"/></svg>
+            </span>
+          </div>
+          <div>
+            <div class="pillar-metric tabular" id="home-kpi-prob">—%</div>
+            <div class="pillar-sub" id="home-kpi-prob-sub">Polymarket Bitcoin implied odds</div>
+          </div>
+        </button>
+
+        <button type="button" class="lux-card lux-card-interactive home-pillar-card" data-nav="community">
+          <div class="pillar-card-top">
+            <span class="pillar-tag">04 &middot; Community</span>
+            <span class="arrow-circle" aria-hidden="true">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 8h10M9 4l4 4-4 4"/></svg>
+            </span>
+          </div>
+          <div>
+            <div class="pillar-metric">Discord Hub</div>
+            <div class="pillar-sub">Official channels, macro briefs &amp; research</div>
+          </div>
+        </button>
+      </div>
+
+      <!-- Home Highlights Split -->
+      <div class="home-split-grid">
+        <div>
+          <div class="section-bar">
+            <div class="section-heading-wrap">
+              <span class="eyebrow-line"></span>
+              <h2 class="section-heading">Latest Research</h2>
+            </div>
+            <button type="button" class="section-link" data-nav="research">
+              View All
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 8h10M9 4l4 4-4 4"/></svg>
+            </button>
+          </div>
+          <div id="home-research-preview" style="display:flex; flex-direction:column; gap:12px;"></div>
+        </div>
+
+        <div>
+          <div class="section-bar">
+            <div class="section-heading-wrap">
+              <span class="eyebrow-line"></span>
+              <h2 class="section-heading">Bitcoin Market Odds</h2>
+            </div>
+            <button type="button" class="section-link" data-nav="probability">
+              Full Data
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 8h10M9 4l4 4-4 4"/></svg>
+            </button>
+          </div>
+          <div class="lux-card">
+            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;">
+              <span class="eyebrow-text" style="letter-spacing:0.16em;">Polymarket Live &middot; BTC</span>
+              <span class="live-badge" style="padding:3px 9px;"><span class="live-dot"></span>Live</span>
+            </div>
+            <div id="home-btc-odds-list" class="btc-matrix-list" style="margin-top:8px;">
+              <div class="skeleton" style="height:56px;"></div>
+              <div class="skeleton" style="height:56px;"></div>
+              <div class="skeleton" style="height:56px;"></div>
             </div>
           </div>
         </div>
+      </div>
 
-        <div class="nav-actions">
-          <div class="nav-quick-actions desktop-only">
-            <button type="button" class="nav-quick-btn open-community-modal-trigger"
-              aria-label="Komunitas Discord">Discord</button>
+      <!-- Founders / Governance Bar -->
+      <div class="lux-card cta-banner-card">
+        <div>
+          <div class="eyebrow-row" style="margin-bottom:8px;">
+            <span class="eyebrow-line"></span>
+            <span class="eyebrow-text">Governance &amp; Transparency</span>
           </div>
-          <button type="button" class="mobile-menu-toggle" id="mobile-menu-toggle" aria-label="Buka navigasi mobile"
-            aria-expanded="false">
-            <span class="hamburger-bar"></span>
-            <span class="hamburger-bar"></span>
-            <span class="hamburger-bar"></span>
+          <h3 class="cta-banner-title">The People Behind Almere &amp; Co.</h3>
+          <p class="cta-banner-desc">Managed transparently by Farel Arya Priguna (Founder, Ex J.P. Morgan) &amp; Felicia Tanuwijayaa (Co-Founder) with public auditability.</p>
+        </div>
+        <a href="about.html" class="btn-outline-gold">
+          Meet the Team &rarr;
+        </a>
+      </div>
+    </section>
+
+    <!-- ==================================================================
+         VIEW 1: PORTFOLIO (SS 2)
+         ================================================================== -->
+    <section class="view-section" id="view-portfolio" aria-label="Public Investment Portfolio">
+      <div class="editorial-hero">
+        <div class="hero-artwork globe" aria-hidden="true"></div>
+        <div class="hero-copy">
+          <div class="eyebrow-row">
+            <span class="eyebrow-line"></span>
+            <span class="eyebrow-text">Portfolio</span>
+          </div>
+          <h1 class="hero-title">Public Investment<br>Portfolio</h1>
+          <p class="hero-subtitle">Transparent. Disciplined. Long-Term.</p>
+        </div>
+      </div>
+
+      <!-- 3-Column KPI Strip (Matches SS 2) -->
+      <div class="kpi-trio-grid">
+        <div class="kpi-mini-card">
+          <div class="kpi-mini-head">
+            <span class="kpi-mini-label">Portfolio Value</span>
+            <svg class="kpi-mini-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+              <path d="M4 16V10M10 16V5M16 16V8" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div class="kpi-mini-value tabular" id="pf-val-display">Rp 0</div>
+          <div class="kpi-mini-delta tabular delta-neutral" id="pf-val-delta">—% vs Cost</div>
+        </div>
+
+        <div class="kpi-mini-card">
+          <div class="kpi-mini-head">
+            <span class="kpi-mini-label">Total Contributions</span>
+            <svg class="kpi-mini-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+              <rect x="2.5" y="5" width="15" height="11" rx="2.5"/>
+              <path d="M13 10.5h4.5"/>
+            </svg>
+          </div>
+          <div class="kpi-mini-value tabular" id="pf-contrib-display">Rp 0</div>
+          <div class="kpi-mini-delta delta-neutral">Verified AUM</div>
+        </div>
+
+        <div class="kpi-mini-card">
+          <div class="kpi-mini-head">
+            <span class="kpi-mini-label">Realized Return</span>
+            <svg class="kpi-mini-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+              <path d="M3 14l5-5 3.5 3.5L17 6M13 6h4v4" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="kpi-mini-value tabular" id="pf-realized-pct">+0.00%</div>
+          <div class="kpi-mini-delta tabular delta-neutral" id="pf-realized-sub">Rp 0</div>
+        </div>
+      </div>
+
+      <!-- Main Grid: Performance Chart + Asset Allocation -->
+      <div class="portfolio-main-grid">
+        <!-- Portfolio Performance Chart Card -->
+        <div class="lux-card">
+          <div class="chart-card-head">
+            <div class="section-heading-wrap">
+              <span class="eyebrow-line"></span>
+              <h2 class="section-heading">Portfolio Performance</h2>
+            </div>
+            <div class="timeframe-pills" role="tablist" aria-label="Performance Timeframe">
+              <button type="button" class="tf-pill" data-pf-range="1M">1M</button>
+              <button type="button" class="tf-pill" data-pf-range="3M">3M</button>
+              <button type="button" class="tf-pill" data-pf-range="6M">6M</button>
+              <button type="button" class="tf-pill active" data-pf-range="1Y">1Y</button>
+            </div>
+          </div>
+
+          <div class="chart-canvas-wrap">
+            <canvas id="portfolio-chart" class="chart-canvas"></canvas>
+            <div class="chart-floating-pill tabular" id="pf-chart-pill">Rp 0</div>
+            <div class="chart-hover-tooltip tabular" id="pf-chart-tooltip"></div>
+          </div>
+        </div>
+
+        <!-- Asset Allocation Card -->
+        <div class="lux-card">
+          <div class="section-bar" style="margin-bottom: 12px;">
+            <div class="section-heading-wrap">
+              <span class="eyebrow-line"></span>
+              <h2 class="section-heading">Asset Allocation</h2>
+            </div>
+            <button type="button" class="section-link" id="toggle-pf-details-btn">
+              View Details
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 8h10M9 4l4 4-4 4"/></svg>
+            </button>
+          </div>
+
+          <div class="allocation-body">
+            <div class="donut-wrap">
+              <svg class="donut-svg" viewBox="0 0 120 120" id="pf-donut-svg" aria-label="Asset allocation donut chart">
+                <circle cx="60" cy="60" r="46" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="13"></circle>
+              </svg>
+              <div class="donut-center">
+                <span class="donut-center-pct tabular" id="pf-donut-pct">90%</span>
+                <span class="donut-center-sym" id="pf-donut-sym">BTC</span>
+              </div>
+            </div>
+
+            <div class="allocation-list" id="pf-allocation-list">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Portfolio Summary Card (Matches SS 2 Bottom) -->
+      <div class="lux-card">
+        <div class="section-heading-wrap">
+          <span class="eyebrow-line"></span>
+          <h2 class="section-heading">Portfolio Summary</h2>
+        </div>
+
+        <div class="summary-trio">
+          <div class="summary-col">
+            <div class="summary-col-label">Unrealized Return</div>
+            <div class="summary-col-val tabular" id="pf-summary-unrealized">Rp 0</div>
+            <div class="summary-col-sub tabular" id="pf-summary-unrealized-pct">(0.00%)</div>
+          </div>
+          <div class="summary-col">
+            <div class="summary-col-label">Realized Return</div>
+            <div class="summary-col-val tabular" id="pf-summary-realized">Rp 0</div>
+            <div class="summary-col-sub tabular delta-neutral" id="pf-summary-realized-pct">(+0.00%)</div>
+          </div>
+          <div class="summary-col">
+            <div class="summary-col-label">Total Contributions</div>
+            <div class="summary-col-val tabular" id="pf-summary-contrib">Rp 0</div>
+            <div class="summary-col-sub delta-neutral" id="pf-summary-rate">Spot synced</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Expandable Detailed Holdings & Public Audit Ledger -->
+      <div class="lux-card portfolio-details-panel" id="pf-details-panel" style="display:none;">
+        <div class="section-bar">
+          <div class="details-tabs">
+            <button type="button" class="cat-pill active" data-pf-detail-tab="holdings">Holdings &amp; Avg Entry</button>
+            <button type="button" class="cat-pill" data-pf-detail-tab="ledger">Audit Trail Ledger</button>
+          </div>
+          <span class="live-badge" id="pf-sync-stamp">Auto-synced</span>
+        </div>
+
+        <div id="pf-detail-holdings">
+          <div class="holdings-grid" id="pf-holdings-grid"></div>
+        </div>
+
+        <div id="pf-detail-ledger" style="display:none;">
+          <div class="filter-pills-row" style="margin-bottom:12px;">
+            <button type="button" class="cat-pill active" data-tx-filter="ALL">All</button>
+            <button type="button" class="cat-pill" data-tx-filter="BUY">Buy</button>
+            <button type="button" class="cat-pill" data-tx-filter="SELL">Sell</button>
+            <button type="button" class="cat-pill" data-tx-filter="DEPOSIT">Deposit</button>
+          </div>
+          <div class="ledger-table-wrap">
+            <table class="ledger-table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Type</th>
+                  <th>Asset</th>
+                  <th>Units</th>
+                  <th>Rate</th>
+                  <th>Total</th>
+                  <th>Reference</th>
+                </tr>
+              </thead>
+              <tbody id="pf-ledger-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================================================================
+         VIEW 2: RESEARCH (SS 1)
+         ================================================================== -->
+    <section class="view-section" id="view-research" aria-label="Independent Research">
+      <div class="editorial-hero">
+        <div class="hero-artwork globe" aria-hidden="true"></div>
+        <div class="hero-copy">
+          <div class="eyebrow-row">
+            <span class="eyebrow-line"></span>
+            <span class="eyebrow-text">Research</span>
+          </div>
+          <h1 class="hero-title">Independent<br>Research.</h1>
+          <p class="hero-subtitle">In-depth analysis on markets, economy, and global risks.</p>
+        </div>
+      </div>
+
+      <!-- Research Header & Controls -->
+      <div class="research-toolbar">
+        <div class="section-heading-wrap">
+          <span class="eyebrow-line"></span>
+          <h2 class="section-heading">Latest Research</h2>
+        </div>
+
+        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+          <button type="button" class="btn-outline-gold" id="open-upload-research-btn" style="padding:7px 14px; font-size:0.78rem;">
+            + Upload Research
+          </button>
+          <button type="button" class="section-link" id="research-view-all-btn">
+            <span id="research-view-all-label">View All</span>
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 8h10M9 4l4 4-4 4"/></svg>
           </button>
         </div>
-      </nav>
-    </header>
+      </div>
 
-    <main>
-      <!-- Hero Section -->
-      <section class="hero" id="hero">
-        <div class="hero-content">
-          <h1 class="hero-headline">Hello, <em>here's what Almere &amp;<br>Co hold.</em></h1>
-          <p class="hero-tagline">Keterbukaan data kepemilikan aset secara publik dan objektif</p>
+      <!-- Category Filters -->
+      <div class="filter-pills-row" id="research-filter-row" role="tablist" aria-label="Research Categories">
+        <button type="button" class="cat-pill active" data-research-cat="All">All</button>
+        <button type="button" class="cat-pill" data-research-cat="Macro">Macro</button>
+        <button type="button" class="cat-pill" data-research-cat="Markets">Markets</button>
+        <button type="button" class="cat-pill" data-research-cat="Crypto">Crypto</button>
+        <button type="button" class="cat-pill" data-research-cat="Geopolitical">Geopolitical</button>
+      </div>
+
+      <!-- Dynamic Research Cards Grid (Matches SS 1) -->
+      <div class="editorial-cards-grid" id="research-cards-grid">
+        <div class="skeleton" style="height:156px;"></div>
+        <div class="skeleton" style="height:156px;"></div>
+        <div class="skeleton" style="height:156px;"></div>
+      </div>
+
+      <!-- Stay Informed Card (Matches SS 1 Bottom) -->
+      <div class="lux-card cta-banner-card">
+        <div>
+          <div class="eyebrow-row" style="margin-bottom:8px;">
+            <span class="eyebrow-line"></span>
+            <span class="eyebrow-text">Stay Informed</span>
+          </div>
+          <h3 class="cta-banner-title">Get the Latest Insights</h3>
+          <p class="cta-banner-desc">Receive our research updates and market insights directly when published.</p>
         </div>
-      </section>
+        <button type="button" class="btn-outline-gold" id="open-subscribe-btn">
+          Subscribe &rarr;
+        </button>
+      </div>
+    </section>
 
-      <!-- Ringkasan Total Aset (Section 3 & Spesifikasi Poin F) -->
-      <section class="summary-section" id="ringkasan" aria-label="Ringkasan Portofolio">
-        <div class="summary-card">
-          <div class="summary-left">
-            <h2 class="section-title">Aset yang sedang kami pegang.</h2>
-            <div class="total-display">
-              <span class="currency-symbol" id="main-curr-symbol">$</span>
-              <span class="total-value odometer" id="portfolio-total-val">0</span>
-            </div>
-            <div class="aum-pill" id="aum-invested-pill"
-              title="Total modal yang diinvestasikan (tanpa fluktuasi harga pasar)">
-              <span class="aum-dot" aria-hidden="true"></span>
-              <span class="aum-text">AUM <span class="aum-sep">&middot;</span> <span class="aum-value"
-                  id="aum-invested-val">Rp 43,117,299</span></span>
-            </div>
+    <!-- ==================================================================
+         VIEW 3: PROBABILITY (SS 3 — Live Polymarket Bitcoin API)
+         ================================================================== -->
+    <section class="view-section" id="view-probability" aria-label="Bitcoin Probability Data">
+      <div class="editorial-hero">
+        <div class="hero-artwork bitcoin" aria-hidden="true"></div>
+        <div class="hero-copy">
+          <div class="eyebrow-row">
+            <span class="eyebrow-line"></span>
+            <span class="eyebrow-text">Probability</span>
           </div>
-
-          <div class="summary-right">
-            <div class="summary-note">
-              Terbuka untuk siapa saja — jumlah dan perkembangannya, apa adanya tanpa klaim berlebih.
-            </div>
-            <div class="performance-badge" id="performance-badge" title="Performa gabungan bulan ini">
-              <span class="badge-arrow">▲</span>
-              <span class="badge-value" id="badge-growth-val">0.0%</span>
-              <span class="badge-period">bulan ini</span>
-            </div>
-          </div>
-
-          <!-- Average Asset Entry Price Bar (Dinamis: Otomatis Berubah Setiap Pembelian Baru / DCA) -->
-          <div class="market-ticker-bar" id="market-ticker-bar">
-            <div class="ticker-left">
-              <span class="ticker-avg-dot" aria-hidden="true"></span>
-              <span class="ticker-title">Average Asset:</span>
-            </div>
-            <div class="ticker-items-scroll" id="ticker-items-scroll">
-              <div class="ticker-chip" id="ticker-chip-btc">
-                <span class="chip-coin">BTC Avg</span>
-                <span class="chip-price font-mono" id="ticker-btc-val">$77,230.47</span>
-              </div>
-              <div class="ticker-chip" id="ticker-chip-hype">
-                <span class="chip-coin">HYPE Avg</span>
-                <span class="chip-price font-mono" id="ticker-hype-val">$78.65</span>
-              </div>
-            </div>
-            <div class="ticker-badge font-mono" id="ticker-source-badge">Weighted Avg &middot; Auto DCA Ledger</div>
-          </div>
-        </div>
-      </section>
-
-      <!-- Rincian Aset Terintegrasi (Holdings, Distribusi, Riwayat Transaksi & Historis dengan Tab) -->
-      <section class="holdings-section" id="aset" aria-label="Rincian Portofolio &amp; Aset">
-        <!-- Target anchor untuk navigasi menu #grafik -->
-        <div id="grafik" class="scroll-anchor" aria-hidden="true"></div>
-
-        <div class="section-header-row">
-          <div>
-            <div class="panel-eyebrow">Analisis &amp; Komposisi</div>
-            <h2 class="section-title">Rincian Aset</h2>
-          </div>
-
-          <div class="section-controls-group">
-            <!-- Tab Bar Navigasi Rincian Aset -->
-            <div class="asset-view-tabs" role="tablist" aria-label="Pilihan Tampilan Aset">
-              <button class="asset-view-tab active" data-tab="holdings" role="tab" aria-selected="true"
-                aria-controls="pane-holdings" id="tab-holdings">
-                <svg class="tab-icon-svg" viewBox="0 0 16 16" width="14" height="14" fill="currentColor"
-                  aria-hidden="true">
-                  <path d="M2.5 3.5h11v2h-11zm0 4h11v2h-11zm0 4h11v2h-11z" />
-                </svg>
-                <span>Daftar Aset</span>
-              </button>
-              <button class="asset-view-tab" data-tab="transactions" role="tab" aria-selected="false"
-                aria-controls="pane-transactions" id="tab-transactions">
-                <svg class="tab-icon-svg" viewBox="0 0 16 16" width="14" height="14" fill="currentColor"
-                  aria-hidden="true">
-                  <path d="M2 2.5h12v1.8H2zm0 4.6h12v1.8H2zm0 4.6h8v1.8H2z" />
-                </svg>
-                <span>Riwayat Transaksi</span>
-              </button>
-              <button class="asset-view-tab" data-tab="history" role="tab" aria-selected="false"
-                aria-controls="pane-history" id="tab-history">
-                <svg class="tab-icon-svg" viewBox="0 0 16 16" width="14" height="14" fill="currentColor"
-                  aria-hidden="true">
-                  <path d="M1.5 13h13v1.5h-13zm1.2-4.5 3.3-3.3 2.5 2.5 4.2-4.7 1.1 1-5.3 5.9-2.5-2.5-2.2 2.2z" />
-                </svg>
-                <span>Historis Performa</span>
-              </button>
-            </div>
-
-            <!-- Instant Currency Switch Pill (USD / IDR) -->
-            <div class="currency-switch-wrap" id="currency-switch-wrap">
-              <div class="currency-switch" id="currency-switch" role="group" aria-label="Pilihan Mata Uang">
-                <button type="button" class="currency-switch-btn active" data-currency="USD" id="currency-btn-usd"
-                  aria-pressed="true">
-                  <span>USD ($)</span>
-                </button>
-                <button type="button" class="currency-switch-btn" data-currency="IDR" id="currency-btn-idr"
-                  aria-pressed="false">
-                  <span>IDR (Rp)</span>
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- TAB CONTENT 1: DAFTAR ASET (HOLDINGS) -->
-        <div class="asset-tab-pane active" id="pane-holdings" role="tabpanel" aria-labelledby="tab-holdings">
-
-
-          <div class="holdings-panel" id="holdings-panel-container">
-            <!-- Diisi secara dinamis oleh JavaScript berdasarkan ledger riil -->
-            <div class="empty-holdings-card">
-              <div class="empty-icon">🛡️</div>
-              <div class="empty-title">Ledger Bersih (Saldo $0)</div>
-              <div class="empty-desc">
-                Belum ada transaksi tercatat di ledger portofolio saat ini.
-              </div>
-            </div>
-          </div>
-        </div>
-
-
-        <!-- TAB CONTENT 3: RIWAYAT TRANSAKSI & LEDGER PUBLIK -->
-        <div class="asset-tab-pane" id="pane-transactions" role="tabpanel" aria-labelledby="tab-transactions" hidden>
-          <div class="transactions-panel tab-embedded">
-            <div class="transactions-embedded-header">
-              <div>
-                <div class="panel-eyebrow">Audit Trail &amp; Ledger Publik</div>
-                <h3 class="embedded-chart-h3">Riwayat Transaksi Portofolio</h3>
-                <p class="transactions-subtext">Semua transaksi pembelian (buy), penjualan (sell), deposit kas, dan
-                  penarikan tercatat secara objektif, lengkap dengan kurs eksekusi, nota biaya, dan dokumentasi
-                  realisasi PNL.</p>
-              </div>
-
-              <!-- Filter Tipe Transaksi -->
-              <div class="tx-filter-group" role="group" aria-label="Filter Tipe Transaksi">
-                <button type="button" class="tx-filter-btn active" data-filter="BUY">Beli (BUY)</button>
-                <button type="button" class="tx-filter-btn" data-filter="SELL">Jual (SELL)</button>
-                <button type="button" class="tx-filter-btn" data-filter="DEPOSIT">Deposit</button>
-              </div>
-            </div>
-
-            <!-- Transactions Table for Desktop / Tablet -->
-            <div class="tx-table-container">
-              <table class="tx-table" id="tx-table">
-                <thead>
-                  <tr>
-                    <th>Waktu &amp; Tanggal</th>
-                    <th>Tipe</th>
-                    <th>Aset</th>
-                    <th>Jumlah Unit</th>
-                    <th>Harga / Kurs</th>
-                    <th>Total Nilai</th>
-                    <th>Biaya / Fee</th>
-                    <th>ID Referensi</th>
-                    <th>Status</th>
-                  </tr>
-                </thead>
-                <tbody id="tx-table-body">
-                  <!-- Generated dynamically by app.js -->
-                </tbody>
-              </table>
-            </div>
-
-            <!-- Mobile Transaction Cards for Smartphones -->
-            <div class="tx-mobile-cards" id="tx-mobile-cards">
-              <!-- Generated dynamically by app.js -->
-            </div>
-          </div>
-        </div>
-
-        <!-- TAB CONTENT 4: HISTORIS PERFORMA (GRAFIK VALUASI) -->
-        <div class="asset-tab-pane" id="pane-history" role="tabpanel" aria-labelledby="tab-history" hidden>
-          <div class="chart-container-card tab-embedded">
-            <div class="chart-embedded-header">
-              <div>
-                <div class="panel-eyebrow">Historis Performa</div>
-                <h3 class="embedded-chart-h3">Valuasi Total dari Waktu ke Waktu</h3>
-              </div>
-
-              <!-- 4 Tab Rentang Waktu (7H / 30H / 90H / 1T) -->
-              <div class="timeframe-tabs" role="tablist" aria-label="Rentang Waktu Grafik">
-                <button class="time-tab" data-range="7D" role="tab" aria-selected="false">7H</button>
-                <button class="time-tab active" data-range="30D" role="tab" aria-selected="true">30H</button>
-                <button class="time-tab" data-range="90D" role="tab" aria-selected="false">90H</button>
-                <button class="time-tab" data-range="1Y" role="tab" aria-selected="false">1T</button>
-              </div>
-            </div>
-
-            <div class="chart-meta-bar">
-              <div class="chart-stat">
-                <span class="stat-caption">Titik Awal Periode</span>
-                <span class="stat-num" id="chart-start-val">$1,135</span>
-              </div>
-              <div class="chart-stat">
-                <span class="stat-caption">Valuasi Sekarang</span>
-                <span class="stat-num" id="chart-current-val">$1,025</span>
-              </div>
-              <div class="chart-stat">
-                <span class="stat-caption">Pertumbuhan Periode</span>
-                <span class="stat-num badge-mono mono-down" id="chart-growth-val">▼ 9.7% (-$110)</span>
-              </div>
-            </div>
-
-            <!-- Interactive Line Chart Canvas -->
-            <div class="canvas-wrapper">
-              <canvas id="portfolioChart" width="1100" height="380"></canvas>
-              <div id="chartTooltip" class="chart-tooltip" style="opacity: 0;"></div>
-            </div>
-
-            <div class="chart-footer-note">
-              <span>Kurva dinamis dihitung berdasarkan saldo on-chain dan kurs historis harian.</span>
-              <span class="chart-update-note">Arahkan kursor / sentuh untuk melihat detail tanggal.</span>
-            </div>
-          </div>
-        </div>
-      </section>
-
-
-
-    </main>
-
-    <!-- Footer (Spesifikasi Poin 3C, Poin 5: Disclaimer, Kontak, Real-time Sync) -->
-    <footer class="footer" id="kontak">
-      <div class="footer-top">
-        <div class="footer-brand">
-          <div class="brand">
-            <span class="dot"></span>
-            <span>Almere &amp; Co</span>
-          </div>
-        </div>
-
-        <div class="footer-links-group">
-          <div class="footer-col">
-            <div class="footer-col-title">Navigasi</div>
-            <a href="#hero">Beranda</a>
-            <a href="about.html">Tentang Kami</a>
-            <a href="#aset">Rincian Aset</a>
-            <a href="#grafik">Grafik Historis</a>
-          </div>
-
-          <div class="footer-col">
-            <div class="footer-col-title">Kontak &amp; Keamanan</div>
-            <a href="mailto:inquiry@almere.co">inquiry@almere.co</a>
-            <a href="#kontak" id="show-pgp-btn">Kunci PGP Publik</a>
-            <a href="#komunitas" class="open-community-modal-trigger">Komunitas Discord</a>
+          <h1 class="hero-title">Bitcoin<br>Probability.</h1>
+          <p class="hero-subtitle">What does the market believe?</p>
+          <div class="hero-meta-bar">
+            <span class="live-badge">
+              <span class="live-dot"></span>
+              <span id="prob-api-status">Polymarket Live &middot; Bitcoin Only</span>
+            </span>
+            <button type="button" class="cat-pill" id="prob-refresh-btn" style="padding:4px 11px; font-size:0.72rem;">
+              Refresh &#8635;
+            </button>
           </div>
         </div>
       </div>
 
-      <div class="footer-bottom">
-        <div class="footer-copy">
-          &copy; 2026 Almere &amp; Co. Seluruh hak cipta dilindungi. Murni display/read-only.<br>
-          <span class="legal-disclaimer">Bukan nasihat investasi atau ajakan investasi, hanya informasi kepemilikan
-            aset.</span>
+      <!-- 2-Column Top Cards (Matches SS 3) -->
+      <div class="prob-top-grid">
+        <!-- Current Probability Card with Mini Sparkline -->
+        <div class="lux-card prob-hero-card">
+          <div class="prob-card-label">
+            <span>Current Probability</span>
+            <button type="button" class="info-circle-icon" style="width:17px; height:17px; font-size:0.65rem; margin-top:0;" id="prob-info-tip" title="Implied YES probability derived from live Polymarket orderbook prices">i</button>
+          </div>
+          <div class="prob-big-number tabular" id="prob-current-pct">—%</div>
+          <div class="prob-delta-line tabular delta-neutral" id="prob-weekly-delta">Loading weekly delta...</div>
+          <canvas id="prob-sparkline" class="sparkline-bg"></canvas>
         </div>
-        <div class="footer-telemetry">
-          <span class="telemetry-item"><span class="pulse-tiny"></span> Node: Connected</span>
-          <span class="telemetry-item">Latensi: 18ms</span>
-          <span class="telemetry-item">Kurs: Real-time FX feed</span>
+
+        <!-- Target Event Card (Clickable -> Opens Market Picker) -->
+        <button type="button" class="lux-card lux-card-interactive prob-hero-card target-event-card" id="open-market-picker-btn">
+          <div class="prob-card-label">Target Event</div>
+          <div class="target-event-name" id="prob-target-label">Loading Polymarket BTC...</div>
+          <div class="target-event-bottom">
+            <span class="target-hint" id="prob-market-count">Select BTC target</span>
+            <span class="arrow-circle" aria-hidden="true">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 8h10M9 4l4 4-4 4"/></svg>
+            </span>
+          </div>
+        </button>
+      </div>
+
+      <!-- Main Responsive Split: Left (History Chart + Key Levels + Insight) / Right (Live BTC Markets List) -->
+      <div class="prob-main-grid">
+        <div style="display:flex; flex-direction:column; gap:16px;">
+          <!-- Probability History Chart Card -->
+          <div class="lux-card">
+            <div class="chart-card-head">
+              <div class="section-heading-wrap">
+                <span class="eyebrow-line"></span>
+                <h2 class="section-heading">Probability History</h2>
+              </div>
+              <div class="timeframe-pills" role="tablist" aria-label="Probability History Timeframe">
+                <button type="button" class="tf-pill" data-prob-range="1M">1M</button>
+                <button type="button" class="tf-pill active" data-prob-range="3M">3M</button>
+                <button type="button" class="tf-pill" data-prob-range="6M">6M</button>
+                <button type="button" class="tf-pill" data-prob-range="1Y">1Y</button>
+              </div>
+            </div>
+
+            <div class="chart-canvas-wrap">
+              <canvas id="probability-chart" class="chart-canvas"></canvas>
+              <div class="chart-floating-pill tabular" id="prob-chart-pill">—%</div>
+              <div class="chart-hover-tooltip tabular" id="prob-chart-tooltip"></div>
+            </div>
+          </div>
+
+          <!-- Key Levels Card (Matches SS 3) -->
+          <div class="lux-card">
+            <div class="section-heading-wrap">
+              <span class="eyebrow-line"></span>
+              <h2 class="section-heading">Key Levels</h2>
+            </div>
+
+            <div class="key-levels-grid">
+              <div class="key-level-item">
+                <div class="key-level-label">7 Days Ago</div>
+                <div class="key-level-val tabular" id="prob-level-7d">—%</div>
+              </div>
+              <div class="key-level-item">
+                <div class="key-level-label">30 Days Ago</div>
+                <div class="key-level-val tabular" id="prob-level-30d">—%</div>
+              </div>
+              <div class="key-level-item">
+                <div class="key-level-label">Current</div>
+                <div class="key-level-val tabular" id="prob-level-now">—%</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Market Insight Card (Matches SS 3) -->
+          <div class="lux-card insight-card">
+            <div class="insight-left">
+              <span class="info-circle-icon" aria-hidden="true">i</span>
+              <div>
+                <div class="insight-title">Market Insight</div>
+                <p class="insight-body" id="prob-insight-text">Fetching live Bitcoin implied probabilities from Polymarket...</p>
+              </div>
+            </div>
+            <button type="button" class="section-link" id="open-market-details-btn" style="align-self:center;">
+              View Details
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 8h10M9 4l4 4-4 4"/></svg>
+            </button>
+          </div>
         </div>
+
+        <!-- Right Column / Below on Mobile: All Live Bitcoin Upside & Downside Targets -->
+        <div class="lux-card">
+          <div class="section-bar" style="margin-bottom:12px;">
+            <div class="section-heading-wrap">
+              <span class="eyebrow-line"></span>
+              <h2 class="section-heading">BTC Market Odds</h2>
+            </div>
+            <button type="button" class="section-link" id="open-all-markets-btn">
+              Browse All
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 8h10M9 4l4 4-4 4"/></svg>
+            </button>
+          </div>
+
+          <div class="filter-pills-row" style="margin-bottom:10px;">
+            <button type="button" class="cat-pill active" data-btc-dir="all">All BTC</button>
+            <button type="button" class="cat-pill" data-btc-dir="up">Upside &uarr;</button>
+            <button type="button" class="cat-pill" data-btc-dir="down">Downside &darr;</button>
+            <button type="button" class="cat-pill" data-btc-dir="event">Milestones</button>
+          </div>
+
+          <div class="btc-matrix-list" id="btc-matrix-list">
+            <div class="skeleton" style="height:64px;"></div>
+            <div class="skeleton" style="height:64px;"></div>
+            <div class="skeleton" style="height:64px;"></div>
+            <div class="skeleton" style="height:64px;"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================================================================
+         VIEW 4: COMMUNITY (SS 4)
+         ================================================================== -->
+    <section class="view-section" id="view-community" aria-label="Our Global Community">
+      <div class="editorial-hero">
+        <div class="hero-artwork globe" aria-hidden="true"></div>
+        <div class="hero-copy">
+          <div class="eyebrow-row">
+            <span class="eyebrow-line"></span>
+            <span class="eyebrow-text">Community</span>
+          </div>
+          <h1 class="hero-title">Our Global<br>Community.</h1>
+          <p class="hero-subtitle">Discuss. Learn. Grow together with investors and researchers worldwide.</p>
+        </div>
+      </div>
+
+      <!-- Community Stats Strip (Matches SS 4) -->
+      <a href="https://discord.gg/qMZsw34Qby" target="_blank" rel="noopener noreferrer" class="lux-card lux-card-interactive community-stats-card">
+        <div class="community-stats-grid">
+          <div class="community-stat-item">
+            <svg class="community-stat-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+              <circle cx="9" cy="7" r="4"/>
+              <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>
+            </svg>
+            <div>
+              <div class="community-stat-label">Official Hub</div>
+              <div class="community-stat-num">Discord</div>
+              <div class="community-stat-sub">Open Global Access</div>
+            </div>
+          </div>
+
+          <div class="community-stat-item">
+            <svg class="community-stat-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+              <path d="M8 9h8M8 13h5"/>
+            </svg>
+            <div>
+              <div class="community-stat-label">Structured Channels</div>
+              <div class="community-stat-num">4 Pillars</div>
+              <div class="community-stat-sub">Market, Research &amp; Risk</div>
+            </div>
+          </div>
+        </div>
+
+        <span class="arrow-circle" aria-hidden="true">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 8h10M9 4l4 4-4 4"/></svg>
+        </span>
+      </a>
+
+      <!-- Where to Find Us — Clear Official Community Directory -->
+      <div class="section-bar">
+        <div class="section-heading-wrap">
+          <span class="eyebrow-line"></span>
+          <h2 class="section-heading">Where to Join Us</h2>
+        </div>
+        <span class="eyebrow-text" style="letter-spacing:0.12em;">Official Channels Only</span>
+      </div>
+
+      <div class="channels-grid">
+        <div class="lux-card channel-card">
+          <div>
+            <div class="channel-card-top" style="margin-bottom:10px;">
+              <span class="channel-badge">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994.021-.041.001-.09-.041-.106a13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.929 1.793 8.18 1.793 12.061 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.894.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028z"/>
+                </svg>
+                PRIMARY HUB &middot; DISCORD
+              </span>
+              <span class="live-badge" style="padding:3px 9px;"><span class="live-dot"></span>Active</span>
+            </div>
+            <h3 class="pillar-title">Almere &amp; Co. Official Discord</h3>
+            <p class="pillar-desc" style="margin-bottom:12px;">Seluruh diskusi makro, riset aset, probability tracking, dan pengumuman resmi Almere &amp; Co. terpusat di server Discord resmi kami.</p>
+            <div class="channel-list">
+              <span class="channel-chip">#market-outlook</span>
+              <span class="channel-chip">#macro-research</span>
+              <span class="channel-chip">#btc-probability</span>
+              <span class="channel-chip">#portfolio-ledger</span>
+              <span class="channel-chip">#sentinel-ai</span>
+            </div>
+          </div>
+          <div style="margin-top:8px;">
+            <a href="https://discord.gg/qMZsw34Qby" target="_blank" rel="noopener noreferrer" class="btn-solid-gold" style="width:100%;">
+              Gabung Discord Resmi &rarr;
+            </a>
+          </div>
+        </div>
+
+        <div class="lux-card channel-card">
+          <div>
+            <div class="channel-card-top" style="margin-bottom:10px;">
+              <span class="channel-badge">VERIFIED GUIDE &middot; START HERE</span>
+            </div>
+            <h3 class="pillar-title">Cara Bergabung Tanpa Bingung</h3>
+            <p class="pillar-desc" style="margin-bottom:12px;">
+              1. Klik tombol <strong>Gabung Discord Resmi</strong> untuk masuk ke server utama.<br>
+              2. Lakukan verifikasi cepat di kanal sambutan untuk membuka akses kanal riset.<br>
+              3. Pantau kanal <code>#research-alerts</code> untuk rilis paper baru &amp; update portofolio.
+            </p>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn-outline-gold" id="copy-discord-link-btn" style="flex:1;">
+              Salin Link Discord
+            </button>
+            <a href="about.html" class="btn-outline-gold" style="flex:1;">
+              Profil Founder &rarr;
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Top Discussions (Matches SS 4 Editorial Cards) -->
+      <div class="section-bar">
+        <div class="section-heading-wrap">
+          <span class="eyebrow-line"></span>
+          <h2 class="section-heading">Top Discussions</h2>
+        </div>
+        <a href="https://discord.gg/qMZsw34Qby" target="_blank" rel="noopener noreferrer" class="section-link">
+          View All
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 8h10M9 4l4 4-4 4"/></svg>
+        </a>
+      </div>
+
+      <div class="editorial-cards-grid" id="community-discussions-grid"></div>
+
+      <!-- 4 Institutional Community Pillars -->
+      <div class="section-bar" style="margin-top:6px;">
+        <div class="section-heading-wrap">
+          <span class="eyebrow-line"></span>
+          <h2 class="section-heading">Inside the Community</h2>
+        </div>
+      </div>
+
+      <div class="pillars-grid">
+        <div class="lux-card">
+          <div class="pillar-num">01 / Market</div>
+          <h3 class="pillar-title">Market Structure &amp; Liquidity</h3>
+          <p class="pillar-desc">Diskusi real-time kondisi likuiditas pasar global, pergerakan Bitcoin &amp; Hyperliquid, serta dinamika order flow tanpa noise berlebihan.</p>
+        </div>
+        <div class="lux-card">
+          <div class="pillar-num">02 / Research</div>
+          <h3 class="pillar-title">Macro, Equity &amp; Crypto Deep-Dives</h3>
+          <p class="pillar-desc">Bedah mendalam siklus M2 global, neraca bank sentral, riset sektor, fundamental emiten, serta audit tokenomik dan valuasi on-chain.</p>
+        </div>
+        <div class="lux-card">
+          <div class="pillar-num">03 / Framework</div>
+          <h3 class="pillar-title">Risk Control &amp; Psychology</h3>
+          <p class="pillar-desc">Kerangka manajemen portofolio, pembatasan eksposur drawdown, preservasi modal, dan disiplin psikologi eksekusi jangka panjang.</p>
+        </div>
+        <div class="lux-card">
+          <div class="pillar-num">04 / Sentinel</div>
+          <h3 class="pillar-title">Sentinel AI &amp; Early Access</h3>
+          <p class="pillar-desc">Update progres infrastruktur verifier on-chain dan node monitoring Almere &amp; Co. serta akses awal pengujian bagi anggota komunitas.</p>
+        </div>
+      </div>
+
+      <!-- Join Our Community Banner (Matches SS 4 Bottom with A&Co. Watermark) -->
+      <div class="lux-card cta-banner-card" style="padding-bottom: 28px;">
+        <div style="position:relative; z-index:2;">
+          <h3 class="cta-banner-title">Join Our Community</h3>
+          <p class="cta-banner-desc" style="margin-bottom:16px;">Be part of a growing community of investors, analysts, and curious minds.</p>
+          <a href="https://discord.gg/qMZsw34Qby" target="_blank" rel="noopener noreferrer" class="btn-outline-gold" style="border-radius:999px; padding:10px 22px;">
+            Join Now &rarr;
+          </a>
+        </div>
+        <span class="banner-watermark" aria-hidden="true">A&amp;Co.</span>
+      </div>
+    </section>
+
+    <!-- SITE FOOTER -->
+    <footer class="site-footer">
+      <span>&copy; 2026 ALMERE&amp;CO. &middot; Public Transparency &amp; Independent Research</span>
+      <div class="footer-links">
+        <a href="about.html">About &amp; Founders</a>
+        <a href="https://discord.gg/qMZsw34Qby" target="_blank" rel="noopener noreferrer">Discord</a>
+        <a href="data-flow.html">Data Architecture</a>
       </div>
     </footer>
-  </div>
+  </main>
 
-  <!-- Modal: Join Community (Discord Features Preview) -->
-  <div class="modal-backdrop" id="community-modal" aria-hidden="true" role="dialog" aria-modal="true"
-    aria-labelledby="community-modal-title">
-    <div class="modal-card modal-community-card">
-      <div class="modal-community-header">
-        <button type="button" class="modal-close-btn" id="close-community-btn"
-          aria-label="Tutup preview komunitas">&times;</button>
-        <div class="community-header-meta">
-          <div class="panel-eyebrow"><span class="pulse-tiny"></span> Ekosistem &amp; Riset Terpadu</div>
-          <span class="community-count-pill">24 Fitur Analitik</span>
-        </div>
-        <h2 id="community-modal-title" class="modal-title"
-          style="font-family: 'Fraunces', Georgia, serif; font-size: 24px; font-weight: 400; line-height: 1.25; margin-top: 4px;">
-          Privilege &amp; Fasilitas Discord Almere &amp; Co
-        </h2>
-        <p class="modal-subtitle" style="margin-top: 6px; font-size: 13px; color: var(--text-muted); line-height: 1.5;">
-          Akses langsung ke riset institusional, kerangka alokasi aset objektif, serta pemantauan verifier node:
-        </p>
-      </div>
+  <!-- FIXED BOTTOM NAVIGATION (Mobile & Tablet/iPad — Exact 5 Tabs from Screenshots) -->
+  <nav class="bottom-nav" aria-label="Mobile Navigation">
+    <div class="bottom-nav-inner">
+      <button type="button" class="bottom-nav-item" data-nav="home">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 10.5L12 3l9 7.5"/>
+          <path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/>
+        </svg>
+        <span>Home</span>
+      </button>
 
-      <div class="modal-community-body">
-        <!-- Pilar 1: Market Pulse & Global Macro -->
-        <div class="community-pillar-card">
-          <div class="community-pillar-header">
-            <span class="community-pillar-num">01 / Pulse</span>
-            <span class="community-pillar-title">Market Pulse &amp; Global Macro</span>
-          </div>
-          <div class="community-features-grid">
-            <div class="discord-feature-item">
-              <div class="discord-feature-icon">
-                <svg width="10" height="10" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2">
-                  <path d="M3 8.5l3.5 3.5 6.5-7" />
-                </svg>
-              </div>
-              <div class="discord-feature-content">
-                <span class="discord-feature-name">Daily Market Update</span>
-                <span class="discord-feature-desc">Ringkasan harian aksi harga, likuiditas, dan sentimen pembukaan bursa
-                  global.</span>
-              </div>
-            </div>
-            <div class="discord-feature-item">
-              <div class="discord-feature-icon">
-                <svg width="10" height="10" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2">
-                  <path d="M3 8.5l3.5 3.5 6.5-7" />
-                </svg>
-              </div>
-              <div class="discord-feature-content">
-                <span class="discord-feature-name">Weekly Market Outlook</span>
-                <span class="discord-feature-desc">Prospek menyeluruh, kalender data ekonomi krusial, dan proyeksi
-                  volatilitas pekanan.</span>
-              </div>
-            </div>
-            <div class="discord-feature-item">
-              <div class="discord-feature-icon">
-                <svg width="10" height="10" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2">
-                  <path d="M3 8.5l3.5 3.5 6.5-7" />
-                </svg>
-              </div>
-              <div class="discord-feature-content">
-                <span class="discord-feature-name">Market Sentiment Analysis</span>
-                <span class="discord-feature-desc">Pelacakan Fear &amp; Greed, positioning ratio, dan dinamika
-                  likuiditas on-chain.</span>
-              </div>
-            </div>
-            <div class="discord-feature-item">
-              <div class="discord-feature-icon">
-                <svg width="10" height="10" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2">
-                  <path d="M3 8.5l3.5 3.5 6.5-7" />
-                </svg>
-              </div>
-              <div class="discord-feature-content">
-                <span class="discord-feature-name">Event Impact Analysis</span>
-                <span class="discord-feature-desc">Analisis reaksi kilat terhadap rilis suku bunga sentral (Fed/BI),
-                  CPI, dan tensi makro.</span>
-              </div>
-            </div>
-            <div class="discord-feature-item">
-              <div class="discord-feature-icon">
-                <svg width="10" height="10" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2">
-                  <path d="M3 8.5l3.5 3.5 6.5-7" />
-                </svg>
-              </div>
-              <div class="discord-feature-content">
-                <span class="discord-feature-name">Global Market Insights</span>
-                <span class="discord-feature-desc">Korelasi komparatif lintas instrumen (US Yields, DXY, komoditas,
-                  saham, &amp; kripto).</span>
-              </div>
-            </div>
-            <div class="discord-feature-item">
-              <div class="discord-feature-icon">
-                <svg width="10" height="10" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2">
-                  <path d="M3 8.5l3.5 3.5 6.5-7" />
-                </svg>
-              </div>
-              <div class="discord-feature-content">
-                <span class="discord-feature-name">Exclusive Articles</span>
-                <span class="discord-feature-desc">Kurasi intelijen riset terminal terkemuka (Bloomberg Terminal,
-                  Reuters, dll).</span>
-              </div>
-            </div>
-          </div>
+      <button type="button" class="bottom-nav-item" data-nav="portfolio">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="2.5" y="7" width="19" height="13" rx="2.5"/>
+          <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+          <path d="M2.5 12h19"/>
+        </svg>
+        <span>Portfolio</span>
+      </button>
+
+      <button type="button" class="bottom-nav-item" data-nav="research">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="4" y="13" width="3.5" height="7" rx="0.8"/>
+          <rect x="10.25" y="8" width="3.5" height="12" rx="0.8"/>
+          <rect x="16.5" y="4" width="3.5" height="16" rx="0.8"/>
+        </svg>
+        <span>Research</span>
+      </button>
+
+      <button type="button" class="bottom-nav-item" data-nav="probability">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M2 19c4 0 5.5-2 7-7s2.2-7 3-7 1.5 2 3 7 3 7 7 7"/>
+          <path d="M12 5v14" stroke-dasharray="2 2.5" opacity="0.65"/>
+        </svg>
+        <span>Probability</span>
+      </button>
+
+      <button type="button" class="bottom-nav-item" data-nav="community">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 18.5V20"/>
+          <circle cx="10" cy="8.5" r="3.5"/>
+          <path d="M20 20v-1.5a3.5 3.5 0 0 0-2.5-3.35"/>
+          <path d="M15.5 5.2a3.5 3.5 0 0 1 0 6.6"/>
+        </svg>
+        <span>Community</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- SLIDE-OVER DRAWER MENU -->
+  <div class="drawer-overlay" id="menu-drawer" aria-hidden="true">
+    <div class="drawer-panel">
+      <div>
+        <div style="display:flex; align-items:center; justify-content:space-between;">
+          <span class="brand-wordmark">ALMERE<span class="amp">&amp;</span>CO.</span>
+          <button type="button" class="modal-close" id="close-drawer-btn" aria-label="Close menu">&times;</button>
         </div>
 
-        <!-- Pilar 2: Deep-Dive Research & Equity/Crypto -->
-        <div class="community-pillar-card">
-          <div class="community-pillar-header">
-            <span class="community-pillar-num">02 / Research</span>
-            <span class="community-pillar-title">Deep-Dive Research &amp; Equities / Crypto</span>
-          </div>
-          <div class="community-features-grid">
-            <div class="discord-feature-item">
-              <div class="discord-feature-icon">
-                <svg width="10" height="10" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2">
-                  <path d="M3 8.5l3.5 3.5 6.5-7" />
-                </svg>
-              </div>
-              <div class="discord-feature-content">
-                <span class="discord-feature-name">Premium Research Reports</span>
-                <span class="discord-feature-desc">Laporan riset mendalam berkala dengan pendekatan metodologi
-                  institusional objektif.</span>
-              </div>
-            </div>
-            <div class="discord-feature-item">
-              <div class="discord-feature-icon">
-                <svg width="10" height="10" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2">
-                  <path d="M3 8.5l3.5 3.5 6.5-7" />
-                </svg>
-              </div>
-              <div class="discord-feature-content">
-                <span class="discord-feature-name">Investment Thesis</span>
-                <span class="discord-feature-desc">Kerangka tesis investasi jangka panjang dan rasionalisasi alokasi
-                  fundamental portofolio.</span>
-              </div>
-            </div>
-            <div class="discord-feature-item">
-              <div class="discord-feature-icon">
-                <svg width="10" height="10" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2">
-                  <path d="M3 8.5l3.5 3.5 6.5-7" />
-                </svg>
-              </div>
-              <div class="discord-feature-content">
-                <span class="discord-feature-name">Curated Watchlist</span>
-                <span class="discord-feature-desc">Daftar pantau instrumen terpilih dengan profil risk-to-reward
-                  asimetris optimal.</span>
-              </div>
-            </div>
-            <div class="discord-feature-item">
-              <div class="discord-feature-icon">
-                <svg width="10" height="10" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2">
-                  <path d="M3 8.5l3.5 3.5 6.5-7" />
-                </svg>
-              </div>
-              <div class="discord-feature-content">
-                <span class="discord-feature-name">Macro Research</span>
-                <span class="discord-feature-desc">Telaah siklus likuiditas global M2, neraca bank sentral, dan tren
-                  makroekonomi riil.</span>
-              </div>
-            </div>
-            <div class="discord-feature-item">
-              <div class="discord-feature-icon">
-                <svg width="10" height="10" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2">
-                  <path d="M3 8.5l3.5 3.5 6.5-7" />
-                </svg>
-              </div>
-              <div class="discord-feature-content">
-                <span class="discord-feature-name">Sector Analysis</span>
-                <span class="discord-feature-desc">Rotasi modal industri (Semikonduktor, AI, DeFi, Layer 1/2, Finansial
-                  &amp; Komoditas).</span>
-              </div>
-            </div>
-            <div class="discord-feature-item">
-              <div class="discord-feature-icon">
-                <svg width="10" height="10" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2">
-                  <path d="M3 8.5l3.5 3.5 6.5-7" />
-                </svg>
-              </div>
-              <div class="discord-feature-content">
-                <span class="discord-feature-name">Company &amp; Stock Research</span>
-                <span class="discord-feature-desc">Bedah fundamental emiten saham publik, cash flow runway, dan
-                  efisiensi model bisnis.</span>
-              </div>
-            </div>
-            <div class="discord-feature-item">
-              <div class="discord-feature-icon">
-                <svg width="10" height="10" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2">
-                  <path d="M3 8.5l3.5 3.5 6.5-7" />
-                </svg>
-              </div>
-              <div class="discord-feature-content">
-                <span class="discord-feature-name">Token &amp; Crypto Research</span>
-                <span class="discord-feature-desc">Audit tokenomik, runway kas protokol, metriks fee generator, dan
-                  valuasi TVL on-chain.</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Pilar 3: Framework, Risk & Psychology -->
-        <div class="community-pillar-card">
-          <div class="community-pillar-header">
-            <span class="community-pillar-num">03 / Framework</span>
-            <span class="community-pillar-title">Methodology, Risk Control &amp; Psychology</span>
-          </div>
-          <div class="community-features-grid">
-            <div class="discord-feature-item">
-              <div class="discord-feature-icon">
-                <svg width="10" height="10" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2">
-                  <path d="M3 8.5l3.5 3.5 6.5-7" />
-                </svg>
-              </div>
-              <div class="discord-feature-content">
-                <span class="discord-feature-name">Fundamental Analysis</span>
-                <span class="discord-feature-desc">Model valuasi diskon arus kas (DCF), margin laba bersih, dan
-                  kesehatan balance sheet.</span>
-              </div>
-            </div>
-            <div class="discord-feature-item">
-              <div class="discord-feature-icon">
-                <svg width="10" height="10" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2">
-                  <path d="M3 8.5l3.5 3.5 6.5-7" />
-                </svg>
-              </div>
-              <div class="discord-feature-content">
-                <span class="discord-feature-name">Technical Analysis</span>
-                <span class="discord-feature-desc">Struktur pasar (market structure), likuiditas order flow, dan area
-                  demand-supply primer.</span>
-              </div>
-            </div>
-            <div class="discord-feature-item">
-              <div class="discord-feature-icon">
-                <svg width="10" height="10" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2">
-                  <path d="M3 8.5l3.5 3.5 6.5-7" />
-                </svg>
-              </div>
-              <div class="discord-feature-content">
-                <span class="discord-feature-name">Portfolio Management</span>
-                <span class="discord-feature-desc">Prinsip alokasi bobot proporsional, rebalancing berkala, dan cadangan
-                  kas tunai.</span>
-              </div>
-            </div>
-            <div class="discord-feature-item">
-              <div class="discord-feature-icon">
-                <svg width="10" height="10" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2">
-                  <path d="M3 8.5l3.5 3.5 6.5-7" />
-                </svg>
-              </div>
-              <div class="discord-feature-content">
-                <span class="discord-feature-name">Risk Management</span>
-                <span class="discord-feature-desc">Mitigasi risiko drawdown, pembatasan eksposur per posisi, dan
-                  preservasi modal absolut.</span>
-              </div>
-            </div>
-            <div class="discord-feature-item">
-              <div class="discord-feature-icon">
-                <svg width="10" height="10" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2">
-                  <path d="M3 8.5l3.5 3.5 6.5-7" />
-                </svg>
-              </div>
-              <div class="discord-feature-content">
-                <span class="discord-feature-name">Investment Fundamentals</span>
-                <span class="discord-feature-desc">Pola pikir compound interest jangka panjang dan ketahanan mental
-                  investor objektif.</span>
-              </div>
-            </div>
-            <div class="discord-feature-item">
-              <div class="discord-feature-icon">
-                <svg width="10" height="10" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2">
-                  <path d="M3 8.5l3.5 3.5 6.5-7" />
-                </svg>
-              </div>
-              <div class="discord-feature-content">
-                <span class="discord-feature-name">Trading Psychology</span>
-                <span class="discord-feature-desc">Disiplin eksekusi trading, pengendalian bias kognitif emosional, dan
-                  pencegahan overtrading.</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Pilar 4: Sentinel AI & Early Tech Access -->
-        <div class="community-pillar-card">
-          <div class="community-pillar-header">
-            <span class="community-pillar-num">04 / Sentinel</span>
-            <span class="community-pillar-title">Sentinel AI &amp; Next-Gen Infrastructure</span>
-          </div>
-          <div class="community-features-grid">
-            <div class="discord-feature-item">
-              <div class="discord-feature-icon">
-                <svg width="10" height="10" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2">
-                  <path d="M3 8.5l3.5 3.5 6.5-7" />
-                </svg>
-              </div>
-              <div class="discord-feature-content">
-                <span class="discord-feature-name">Sentinel Development Update</span>
-                <span class="discord-feature-desc">Log progres berkala pembangunan infrastruktur verifier daemon dan
-                  monitoring node Almere.</span>
-              </div>
-            </div>
-            <div class="discord-feature-item">
-              <div class="discord-feature-icon">
-                <svg width="10" height="10" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2">
-                  <path d="M3 8.5l3.5 3.5 6.5-7" />
-                </svg>
-              </div>
-              <div class="discord-feature-content">
-                <div class="discord-feature-title-wrap">
-                  <span class="discord-feature-name">Sentinel Early Access</span>
-                  <span class="badge-coming-soon">Coming Soon</span>
-                </div>
-                <span class="discord-feature-desc">Hak akses pengujian awal dan deployment node verifier privat khusus
-                  member Discord.</span>
-              </div>
-            </div>
-            <div class="discord-feature-item">
-              <div class="discord-feature-icon">
-                <svg width="10" height="10" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2">
-                  <path d="M3 8.5l3.5 3.5 6.5-7" />
-                </svg>
-              </div>
-              <div class="discord-feature-content">
-                <div class="discord-feature-title-wrap">
-                  <span class="discord-feature-name">AI Market Intelligence</span>
-                  <span class="badge-coming-soon">Coming Soon</span>
-                </div>
-                <span class="discord-feature-desc">Deteksi anomali likuiditas pasar berbasis model prediktif machine
-                  learning terverifikasi.</span>
-              </div>
-            </div>
-          </div>
+        <div class="drawer-nav-list">
+          <button type="button" class="drawer-nav-item" data-nav="home">
+            <span class="drawer-item-title">Home</span>
+            <span class="drawer-item-sub">Executive overview &amp; live pulse</span>
+          </button>
+          <button type="button" class="drawer-nav-item" data-nav="portfolio">
+            <span class="drawer-item-title">Portfolio</span>
+            <span class="drawer-item-sub">Public holdings, performance &amp; ledger</span>
+          </button>
+          <button type="button" class="drawer-nav-item" data-nav="research">
+            <span class="drawer-item-title">Research</span>
+            <span class="drawer-item-sub">Independent papers &amp; publish studio</span>
+          </button>
+          <button type="button" class="drawer-nav-item" data-nav="probability">
+            <span class="drawer-item-title">Bitcoin Probability</span>
+            <span class="drawer-item-sub">Live Polymarket BTC odds &amp; history</span>
+          </button>
+          <button type="button" class="drawer-nav-item" data-nav="community">
+            <span class="drawer-item-title">Community</span>
+            <span class="drawer-item-sub">Official Discord hub &amp; discussions</span>
+          </button>
+          <a href="about.html" class="drawer-nav-item">
+            <span class="drawer-item-title">About &amp; Founders</span>
+            <span class="drawer-item-sub">Farel Arya Priguna &amp; Felicia Tanuwijayaa</span>
+          </a>
         </div>
       </div>
 
-      <div class="modal-community-footer">
-        <a href="https://discord.gg/qMZsw34Qby" target="_blank" rel="noopener noreferrer"
-          class="cta-pill w-full discord-launch-btn">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
-            <path
-              d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994.021-.041.001-.09-.041-.106a13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.929 1.793 8.18 1.793 12.061 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.894.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z" />
-          </svg>
-          <span>Gabung Komunitas Discord Sekarang</span>
+      <div style="padding-top:18px; border-top:1px solid rgba(255,255,255,0.08);">
+        <a href="https://discord.gg/qMZsw34Qby" target="_blank" rel="noopener noreferrer" class="btn-solid-gold" style="width:100%;">
+          Join Official Discord &rarr;
         </a>
-        <span class="discord-footer-note">Akses terbuka untuk umum &amp; observer publik · Verifikasi mandiri di kanal
-          sambutan Discord</span>
       </div>
     </div>
   </div>
 
-  <!-- Modal: PGP Key Info -->
-  <div class="modal-backdrop" id="pgp-modal" aria-hidden="true" role="dialog" aria-modal="true">
-    <div class="modal-card">
-      <button type="button" class="modal-close-btn" id="close-pgp-btn" aria-label="Tutup PGP">&times;</button>
-      <div class="modal-header">
-        <div class="panel-eyebrow">Keamanan Komunikasi</div>
-        <h2 class="modal-title">Kunci PGP Almere &amp; Co</h2>
-        <p class="modal-subtitle">Gunakan kunci publik ini untuk mengirimkan korespondensi terenkripsi.</p>
+  <!-- MODAL 1: INSTITUTIONAL PAPER READER -->
+  <div class="modal-overlay" id="paper-reader-modal" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="modal-sheet wide">
+      <div class="modal-head">
+        <div>
+          <div class="paper-reader-meta">
+            <span class="category-badge" id="reader-category">MACRO</span>
+            <span id="reader-date">—</span>
+            <span>&middot;</span>
+            <span id="reader-readtime">—</span>
+          </div>
+          <h2 class="modal-title" id="reader-title">Research Paper</h2>
+          <p class="paper-reader-subtitle" id="reader-subtitle"></p>
+        </div>
+        <button type="button" class="modal-close" data-close-modal="paper-reader-modal" aria-label="Close">&times;</button>
       </div>
-      <div class="pgp-box">
-        <pre class="font-mono">-----BEGIN PGP PUBLIC KEY BLOCK-----
-Version: OpenPGP v4.1.0
-Comment: Almere & Co Key ID 0x98EF241A
 
-mQENBGYZ8eABCADWq3yK9uE2qGz0kLp5O+MvN7tZ8wXy9...
-[VERIFIED KEY FINGERPRINT: 4B82 91A0 EF23 77CD 91C0]
------END PGP PUBLIC KEY BLOCK-----</pre>
+      <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:20px;">
+        <a href="#" target="_blank" rel="noopener noreferrer" class="btn-outline-gold" id="reader-pdf-btn" style="display:none; padding:7px 14px; font-size:0.78rem;">
+          Open Official PDF &nearr;
+        </a>
+        <button type="button" class="cat-pill" id="reader-copy-btn">Copy Link</button>
+        <button type="button" class="cat-pill" id="reader-print-btn">Print / Save PDF</button>
+      </div>
+
+      <div class="paper-box">
+        <div class="paper-box-eyebrow">Abstract &middot; Executive Summary</div>
+        <p id="reader-abstract" style="font-size:0.88rem; color:#d4d1ca; line-height:1.65;"></p>
+      </div>
+
+      <div class="paper-box" id="reader-takeaways-box">
+        <div class="paper-box-eyebrow">Key Takeaways</div>
+        <ul class="paper-takeaways" id="reader-takeaways"></ul>
+      </div>
+
+      <div id="reader-body"></div>
+
+      <div class="paper-box" style="margin-top:20px;">
+        <div class="paper-box-eyebrow">Methodology &amp; Disclosure</div>
+        <p id="reader-methodology" style="font-size:0.8rem; color:var(--text-secondary); margin-bottom:8px;"></p>
+        <p id="reader-disclaimer" style="font-size:0.76rem; color:var(--text-muted);"></p>
       </div>
     </div>
   </div>
 
-  <!-- Modal: Sentinel (Coming Soon) -->
-  <div class="modal-backdrop" id="sentinel-modal" aria-hidden="true" role="dialog" aria-modal="true"
-    aria-labelledby="sentinel-modal-title">
-    <div class="modal-card modal-terminal-card sentinel-coming-soon-card">
-      <button type="button" class="modal-close-btn" id="close-sentinel-btn" aria-label="Tutup dialog">&times;</button>
-      <div class="modal-header">
-        <div class="panel-eyebrow">Almere Suite &middot; Autonomous AI</div>
-        <div class="title-with-badge">
-          <h2 id="sentinel-modal-title" class="modal-title">Sentinel AI</h2>
-          <span class="badge-coming-soon-lg">Coming Soon</span>
+  <!-- MODAL 2: UPLOAD / PUBLISH RESEARCH -->
+  <div class="modal-overlay" id="upload-research-modal" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <div>
+          <div class="eyebrow-row" style="margin-bottom:6px;">
+            <span class="eyebrow-line"></span>
+            <span class="eyebrow-text">Research Studio</span>
+          </div>
+          <h2 class="modal-title">Upload New Research Paper</h2>
         </div>
-        <p class="modal-subtitle">
-          Daemon monitoring portofolio mandiri &amp; node sinkronisasi on-chain real-time Almere &amp; Co sedang dalam
-          tahap audit keamanan sebelum dirilis ke publik.
-        </p>
+        <button type="button" class="modal-close" data-close-modal="upload-research-modal" aria-label="Close">&times;</button>
       </div>
 
-      <div class="coming-soon-preview-box">
-        <div class="cs-status-indicator">
-          <span class="cs-pulse-dot"></span>
-          <span class="cs-status-text">Status: Tahap Finalisasi Audit Keamanan On-Chain</span>
+      <form id="upload-research-form" class="form-grid">
+        <div class="form-field">
+          <label class="form-label" for="up-title">Paper Title *</label>
+          <input type="text" id="up-title" class="form-input" placeholder="e.g. Bitcoin Liquidity Outlook Q1 2027" required>
         </div>
-        <p class="cs-description">
-          Dengan Sentinel, publik dan anggota komunitas dapat mengawasi verifikasi cadangan aset 24/7 langsung dari
-          terminal perangkat pribadi (Linux, macOS, Windows) secara independen tanpa ketergantungan pada backend
-          terpusat.
-        </p>
-      </div>
 
-      <div class="sentinel-features-list">
-        <div class="feat-item">
-          <span class="feat-dot"></span>
-          <span>Zero-Knowledge &amp; Read-Only Telemetry (100% aman tanpa pernah mengakses private key)</span>
+        <div class="form-field">
+          <label class="form-label" for="up-subtitle">Subtitle</label>
+          <input type="text" id="up-subtitle" class="form-input" placeholder="Short thesis summary or subheadline">
         </div>
-        <div class="feat-item">
-          <span class="feat-dot"></span>
-          <span>Pelacakan harga pasar 24/7 langsung ke layer konsensus Hyperliquid L1 &amp; Bitcoin node</span>
-        </div>
-        <div class="feat-item">
-          <span class="feat-dot"></span>
-          <span>Heartbeat kriptografis yang diverifikasi langsung oleh verifier publik Almere &amp; Co</span>
-        </div>
-      </div>
 
-      <div class="modal-actions modal-actions-between">
-        <span class="version-tag font-mono">Peluncuran: Kuartal 4 2026 &middot; Segera Hadir</span>
-        <button type="button" class="btn-submit" id="done-sentinel-btn">Mengerti</button>
-      </div>
+        <div class="form-grid two-col">
+          <div class="form-field">
+            <label class="form-label" for="up-category">Category</label>
+            <select id="up-category" class="form-select">
+              <option value="Macro">Macro</option>
+              <option value="Crypto">Crypto</option>
+              <option value="Markets">Markets</option>
+              <option value="Geopolitical">Geopolitical</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label class="form-label" for="up-readtime">Read Time</label>
+            <input type="text" id="up-readtime" class="form-input" value="8 min read">
+          </div>
+        </div>
+
+        <div class="form-grid two-col">
+          <div class="form-field">
+            <label class="form-label" for="up-author">Author</label>
+            <input type="text" id="up-author" class="form-input" value="Almere Research Team">
+          </div>
+          <div class="form-field">
+            <label class="form-label" for="up-pdf">PDF Link (Optional)</label>
+            <input type="text" id="up-pdf" class="form-input" placeholder="assets/research/paper.pdf or https://...">
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label class="form-label" for="up-abstract">Abstract / Executive Summary *</label>
+          <textarea id="up-abstract" class="form-textarea" placeholder="Ringkasan eksekutif riset..." required></textarea>
+        </div>
+
+        <div class="form-field">
+          <label class="form-label" for="up-takeaways">Key Takeaways (1 point per line)</label>
+          <textarea id="up-takeaways" class="form-textarea" placeholder="Temuan utama 1&#10;Temuan utama 2&#10;Temuan utama 3"></textarea>
+        </div>
+
+        <div class="form-field">
+          <label class="form-label" for="up-content">Full Research Body (Paragraphs separated by blank line)</label>
+          <textarea id="up-content" class="form-textarea" style="min-height:130px;" placeholder="Tulis isi analisis lengkap di sini..."></textarea>
+        </div>
+
+        <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-top:6px;">
+          <button type="button" class="cat-pill" id="export-papers-json-btn">Export research_papers.json</button>
+          <button type="submit" class="btn-solid-gold">Publish Research &rarr;</button>
+        </div>
+      </form>
     </div>
   </div>
 
-  <!-- Mobile Navigation Drawer -->
-  <div class="mobile-nav-drawer" id="mobile-nav-drawer" aria-hidden="true">
-    <div class="mobile-nav-backdrop" id="mobile-nav-backdrop"></div>
-    <div class="mobile-nav-panel">
-      <div class="mobile-nav-header">
-        <a href="#hero" class="brand" aria-label="Almere &amp; Co Beranda">
-          <span class="dot"></span>
-          <span class="brand-text">Almere &amp; Co</span>
-        </a>
-        <button type="button" class="mobile-nav-close" id="mobile-nav-close" aria-label="Tutup menu">&times;</button>
-      </div>
-      <div class="mobile-nav-links">
-        <a href="about.html" class="mobile-nav-item" id="m-nav-tentang">
-          <div class="m-text">
-            <span class="m-title">Tentang Kami</span>
-            <span class="m-desc">Profil Founder &amp; Co-Founder Almere &amp; Co</span>
+  <!-- MODAL 3: POLYMARKET BITCOIN MARKET PICKER -->
+  <div class="modal-overlay" id="market-picker-modal" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <div>
+          <div class="eyebrow-row" style="margin-bottom:6px;">
+            <span class="eyebrow-line"></span>
+            <span class="eyebrow-text">Polymarket Live &middot; Bitcoin Only</span>
           </div>
-        </a>
-        <a href="research.html" class="mobile-nav-item" id="m-nav-research">
-          <div class="m-text">
-            <span class="m-title">Research</span>
-            <span class="m-desc">Publikasi riset &amp; analisis pasar</span>
-          </div>
-        </a>
-        <button type="button" class="mobile-nav-item" id="mobile-sentinel-btn">
-          <div class="m-text">
-            <div class="m-title-row">
-              <span>Sentinel AI</span>
-              <span class="badge-coming-soon">Coming Soon</span>
-            </div>
-            <span class="m-desc">Daemon monitoring &amp; verifier</span>
-          </div>
-        </button>
+          <h2 class="modal-title">Select Target Event</h2>
+        </div>
+        <button type="button" class="modal-close" data-close-modal="market-picker-modal" aria-label="Close">&times;</button>
       </div>
-      <div class="mobile-nav-footer">
-        <button type="button" class="cta-pill w-full open-community-modal-trigger" id="mobile-community-btn">
-          Gabung Komunitas
-        </button>
+
+      <div class="form-field" style="margin-bottom:12px;">
+        <input type="search" id="market-picker-search" class="form-input" placeholder="Search Bitcoin target (e.g. $40,000, $100,000, $150k, ATH, 2027)...">
       </div>
+
+      <div class="filter-pills-row" style="margin-bottom:14px;">
+        <button type="button" class="cat-pill active" data-picker-dir="all">All</button>
+        <button type="button" class="cat-pill" data-picker-dir="up">Upside (&uarr;)</button>
+        <button type="button" class="cat-pill" data-picker-dir="down">Downside (&darr;)</button>
+        <button type="button" class="cat-pill" data-picker-dir="event">Milestones</button>
+      </div>
+
+      <div class="btc-matrix-list" id="market-picker-list" style="max-height:52dvh; overflow-y:auto;"></div>
     </div>
   </div>
 
-  <script src="app.js?v=2.7.8"></script>
+  <!-- MODAL 4: MARKET DETAILS (POLYMARKET CONTRACT SPECS) -->
+  <div class="modal-overlay" id="market-details-modal" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <div>
+          <div class="eyebrow-row" style="margin-bottom:6px;">
+            <span class="eyebrow-line"></span>
+            <span class="eyebrow-text">Polymarket Contract Telemetry</span>
+          </div>
+          <h2 class="modal-title" id="detail-market-title">Bitcoin Market</h2>
+        </div>
+        <button type="button" class="modal-close" data-close-modal="market-details-modal" aria-label="Close">&times;</button>
+      </div>
+
+      <div id="detail-market-body" class="form-grid"></div>
+    </div>
+  </div>
+
+  <!-- MODAL 5: STAY INFORMED / SUBSCRIBE -->
+  <div class="modal-overlay" id="subscribe-modal" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="modal-sheet" style="max-width:480px;">
+      <div class="modal-head">
+        <div>
+          <div class="eyebrow-row" style="margin-bottom:6px;">
+            <span class="eyebrow-line"></span>
+            <span class="eyebrow-text">Stay Informed</span>
+          </div>
+          <h2 class="modal-title">Research Dispatch</h2>
+        </div>
+        <button type="button" class="modal-close" data-close-modal="subscribe-modal" aria-label="Close">&times;</button>
+      </div>
+      <p style="font-size:0.86rem; color:var(--text-secondary); margin-bottom:16px;">
+        Dapatkan notifikasi instan setiap kali Almere &amp; Co. merilis riset baru atau pembaruan probabilitas Bitcoin.
+      </p>
+      <form id="subscribe-form" class="form-grid">
+        <div class="form-field">
+          <label class="form-label" for="sub-email">Email Address</label>
+          <input type="email" id="sub-email" class="form-input" placeholder="name@domain.com" required>
+        </div>
+        <button type="submit" class="btn-solid-gold" style="width:100%;">Notify Me &rarr;</button>
+        <a href="https://discord.gg/qMZsw34Qby" target="_blank" rel="noopener noreferrer" class="btn-outline-gold" style="width:100%;">
+          Or Get Instant Alerts on Discord &rarr;
+        </a>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 6: COMMUNITY DISCUSSION PREVIEW -->
+  <div class="modal-overlay" id="discussion-modal" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="modal-sheet" style="max-width:540px;">
+      <div class="modal-head">
+        <div>
+          <span class="category-badge" id="disc-modal-cat" style="margin-bottom:8px;">MACRO</span>
+          <h2 class="modal-title" id="disc-modal-title">Discussion</h2>
+        </div>
+        <button type="button" class="modal-close" data-close-modal="discussion-modal" aria-label="Close">&times;</button>
+      </div>
+      <p id="disc-modal-summary" style="font-size:0.88rem; color:#d4d1ca; line-height:1.68; margin-bottom:18px;"></p>
+      <div class="paper-box" style="margin-bottom:18px;">
+        <div class="paper-box-eyebrow">Discord Channel</div>
+        <div class="font-mono" id="disc-modal-channel" style="font-size:0.86rem; color:var(--gold-light);">#macro-research</div>
+      </div>
+      <a href="https://discord.gg/qMZsw34Qby" target="_blank" rel="noopener noreferrer" class="btn-solid-gold" style="width:100%;">
+        Continue Discussion in Discord &rarr;
+      </a>
+    </div>
+  </div>
+
+  <!-- NOTIFICATION TOAST -->
+  <div class="toast-bar" id="app-toast" role="status" aria-live="polite"></div>
+
+  <script src="app.js?v=3.0.0"></script>
 </body>
 
 </html>

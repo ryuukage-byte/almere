@@ -37,6 +37,14 @@
     {
       "source": "/community",
       "destination": "/index.html"
+    },
+    {
+      "source": "/pricing",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/subscribe",
+      "destination": "/index.html"
     }
   ]
 }

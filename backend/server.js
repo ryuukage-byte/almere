@@ -15,6 +15,20 @@ const db = require('../db/index.js');
 const { calculatePortfolio } = require('../lib/portfolio_engine.js');
 const { getMarketPrices } = require('../lib/price_feed.js');
 const { getBitcoinMarkets, getMarketHistory } = require('../lib/polymarket_btc.js');
+const { getSessionUser } = require('../lib/auth.js');
+const { getUserEntitlements } = require('../lib/subscriptions.js');
+const { sanitizeBitcoinMarketsForUser } = require('../lib/paywall_helpers.js');
+
+// Shared API handlers (same handlers deployed on Vercel Serverless)
+const authRegisterHandler = require('../api/auth/register.js');
+const authLoginHandler = require('../api/auth/login.js');
+const authLogoutHandler = require('../api/auth/logout.js');
+const authMeHandler = require('../api/auth/me.js');
+const paymentsConfigHandler = require('../api/payments/config.js');
+const paymentsCheckoutHandler = require('../api/payments/checkout.js');
+const paymentsWebhookHandler = require('../api/payments/webhook.js');
+const paymentsSimulateHandler = require('../api/payments/simulate.js');
+const researchHandler = require('../api/research/index.js');
 
 const PORT = process.env.PORT || 4173;
 let dbConnected = false;
@@ -35,9 +49,17 @@ const MIME_TYPES = {
 const server = http.createServer(async (req, res) => {
   const urlParts = req.url.split('?');
   const reqPath = urlParts[0];
+  const searchParams = new URLSearchParams(urlParts[1] || '');
+  req.query = Object.fromEntries(searchParams.entries());
 
-  // CORS headers
-  res.setHeader('Access-Control-Allow-Origin', '*');
+  // CORS headers (same-origin cookie-friendly)
+  const origin = req.headers.origin;
+  if (origin) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Access-Control-Allow-Credentials', 'true');
+  } else {
+    res.setHeader('Access-Control-Allow-Origin', '*');
+  }
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
 
@@ -47,33 +69,63 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
-  // --- API ROUTE: /api/polymarket/bitcoin ---
+  // --- AUTH ROUTES ---
+  if (reqPath === '/api/auth/register') return authRegisterHandler(req, res);
+  if (reqPath === '/api/auth/login') return authLoginHandler(req, res);
+  if (reqPath === '/api/auth/logout') return authLogoutHandler(req, res);
+  if (reqPath === '/api/auth/me') return authMeHandler(req, res);
+
+  // --- PAYMENT & SUBSCRIPTION ROUTES ---
+  if (reqPath === '/api/payments/config') return paymentsConfigHandler(req, res);
+  if (reqPath === '/api/payments/checkout') return paymentsCheckoutHandler(req, res);
+  if (reqPath === '/api/payments/webhook') return paymentsWebhookHandler(req, res);
+  if (reqPath === '/api/payments/simulate') return paymentsSimulateHandler(req, res);
+
+  // --- RESEARCH ROUTE (Server-side Soft Paywall) ---
+  if (reqPath === '/api/research') return researchHandler(req, res);
+
+  // --- BITCOIN PROBABILITY ROUTES (Server-side Soft Paywall) ---
   if (reqPath === '/api/polymarket/bitcoin') {
     try {
-      const searchParams = new URLSearchParams(urlParts[1] || '');
+      const user = await getSessionUser(req);
+      const entitlements = await getUserEntitlements(user);
       const force = searchParams.get('refresh') === '1';
-      const data = await getBitcoinMarkets(force);
-      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
-      res.end(JSON.stringify(data));
-    } catch (err) {
-      console.error('Error fetching Polymarket Bitcoin markets:', err.message);
-      // Fallback to cached snapshot if available
-      const cachePath = path.join(__dirname, '..', 'data', 'polymarket_btc_cache.json');
-      if (fs.existsSync(cachePath)) {
-        res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
-        res.end(fs.readFileSync(cachePath, 'utf8'));
-      } else {
-        res.writeHead(502, { 'Content-Type': 'application/json; charset=utf-8' });
-        res.end(JSON.stringify({ error: err.message }));
+      let data;
+      try {
+        data = await getBitcoinMarkets(force);
+      } catch (fetchErr) {
+        const cachePath = path.join(__dirname, '..', 'data', 'polymarket_btc_cache.json');
+        if (fs.existsSync(cachePath)) {
+          data = JSON.parse(fs.readFileSync(cachePath, 'utf8'));
+        } else {
+          throw fetchErr;
+        }
       }
+      const gated = sanitizeBitcoinMarketsForUser(data, entitlements);
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+      res.end(JSON.stringify(gated));
+    } catch (err) {
+      console.error('Error fetching Bitcoin probability markets:', err.message);
+      res.writeHead(502, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ error: err.message }));
     }
     return;
   }
 
-  // --- API ROUTE: /api/polymarket/history ---
   if (reqPath === '/api/polymarket/history') {
     try {
-      const searchParams = new URLSearchParams(urlParts[1] || '');
+      const user = await getSessionUser(req);
+      const entitlements = await getUserEntitlements(user);
+      if (!entitlements.hasProbability) {
+        res.writeHead(402, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+        res.end(JSON.stringify({
+          locked: true,
+          requiredPlans: ['probability_weekly', 'bundle_monthly'],
+          error: 'Berlangganan Probability Pass atau All-Access Bundle untuk membuka data historis.'
+        }));
+        return;
+      }
+
       const tokenId = searchParams.get('token_id') || searchParams.get('tokenId');
       const range = searchParams.get('range') || '3M';
       if (!tokenId) {
@@ -82,10 +134,10 @@ const server = http.createServer(async (req, res) => {
         return;
       }
       const data = await getMarketHistory(tokenId, range);
-      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
       res.end(JSON.stringify(data));
     } catch (err) {
-      console.error('Error fetching Polymarket history:', err.message);
+      console.error('Error fetching probability history:', err.message);
       res.writeHead(502, { 'Content-Type': 'application/json; charset=utf-8' });
       res.end(JSON.stringify({ error: err.message }));
     }
@@ -152,49 +204,11 @@ const server = http.createServer(async (req, res) => {
   // --- API ROUTE: /api/health ---
   if (reqPath === '/api/health') {
     res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
-    res.end(JSON.stringify({ status: 'OK', uptime: process.uptime() }));
+    res.end(JSON.stringify({ status: 'OK', dbConnected, uptime: process.uptime() }));
     return;
   }
 
-  // --- API ROUTE: /api/research ---
-  if (reqPath === '/api/research') {
-    const researchFilePath = path.join(__dirname, '..', 'data', 'research_papers.json');
-    if (req.method === 'GET') {
-      try {
-        const raw = fs.readFileSync(researchFilePath, 'utf8');
-        res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
-        res.end(raw);
-      } catch (err) {
-        res.writeHead(500, { 'Content-Type': 'application/json; charset=utf-8' });
-        res.end(JSON.stringify({ error: err.message }));
-      }
-      return;
-    } else if (req.method === 'POST') {
-      let body = '';
-      req.on('data', chunk => { body += chunk; });
-      req.on('end', () => {
-        try {
-          const newPaper = JSON.parse(body);
-          let papers = [];
-          if (fs.existsSync(researchFilePath)) {
-            papers = JSON.parse(fs.readFileSync(researchFilePath, 'utf8'));
-          }
-          // Avoid duplicate ID
-          papers = papers.filter(p => p.id !== newPaper.id);
-          papers.unshift(newPaper);
-          fs.writeFileSync(researchFilePath, JSON.stringify(papers, null, 2), 'utf8');
-          res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
-          res.end(JSON.stringify({ success: true, paper: newPaper }));
-        } catch (err) {
-          res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
-          res.end(JSON.stringify({ error: err.message }));
-        }
-      });
-      return;
-    }
-  }
-
-  // --- STATIC FILE SERVING ---
+  // --- PROTECT DIRECT ACCESS TO RAW RESEARCH JSON & PAID PDFS ON LOCAL SERVER ---
   const normalizedPath = path.normalize(reqPath).replace(/^[\\\/]+/, '');
   if (
     normalizedPath.startsWith('private') ||
@@ -202,6 +216,12 @@ const server = http.createServer(async (req, res) => {
     normalizedPath.startsWith('.git') ||
     normalizedPath.startsWith('db') ||
     normalizedPath.startsWith('backend') ||
+    normalizedPath.startsWith('lib') ||
+    normalizedPath.startsWith('api') ||
+    normalizedPath === 'data\\research_papers.json' ||
+    normalizedPath === 'data/research_papers.json' ||
+    normalizedPath === 'data\\polymarket_btc_cache.json' ||
+    normalizedPath === 'data/polymarket_btc_cache.json' ||
     normalizedPath.includes('..')
   ) {
     res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' });
@@ -209,6 +229,24 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
+  // Gate PDF downloads in assets/research/* behind active Research entitlement
+  if (normalizedPath.startsWith('assets\\research') || normalizedPath.startsWith('assets/research')) {
+    try {
+      const user = await getSessionUser(req);
+      const entitlements = await getUserEntitlements(user);
+      if (!entitlements.hasResearch) {
+        res.writeHead(403, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ error: 'Akses PDF hanya tersedia untuk subscriber Research Pass atau All-Access Bundle.' }));
+        return;
+      }
+    } catch {
+      res.writeHead(403, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ error: 'Unauthorized' }));
+      return;
+    }
+  }
+
+  // --- STATIC FILE SERVING ---
   let filePathStr = reqPath === '/' ? '/index.html' : reqPath;
   if (reqPath === '/about' || reqPath === '/tentang') {
     filePathStr = '/about.html';
@@ -217,7 +255,9 @@ const server = http.createServer(async (req, res) => {
     reqPath === '/research' ||
     reqPath === '/riset' ||
     reqPath === '/probability' ||
-    reqPath === '/community'
+    reqPath === '/community' ||
+    reqPath === '/pricing' ||
+    reqPath === '/subscribe'
   ) {
     filePathStr = '/index.html';
   }
@@ -249,7 +289,6 @@ server.on('error', (err) => {
   }
 });
 
-// Graceful shutdown
 process.on('SIGINT', () => {
   console.log('\n🛑 Menghentikan server secara aman...');
   server.close(() => process.exit(0));
@@ -259,7 +298,7 @@ process.on('SIGTERM', () => {
   server.close(() => process.exit(0));
 });
 
-// Startup sequence: Start HTTP Server immediately, connect DB in background
+// Start HTTP Server immediately, connect DB in background
 async function startApp() {
   server.listen(PORT, '127.0.0.1', () => {
     console.log(`🚀 Almere & Co Server running at http://127.0.0.1:${PORT}`);

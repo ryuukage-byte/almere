@@ -15,7 +15,7 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400&display=swap"
     rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=3.0.1">
+  <link rel="stylesheet" href="styles.css?v=3.1.1">
 </head>
 
 <body>
@@ -44,6 +44,10 @@
         </div>
 
         <a href="about.html" class="desktop-about-link">About</a>
+
+        <button type="button" class="header-account-btn" id="header-account-btn">
+          <span id="header-account-label">Sign In</span>
+        </button>
 
         <button type="button" class="menu-icon-btn" id="open-drawer-btn" aria-label="Open menu">
           <span></span>
@@ -392,8 +396,11 @@
         </div>
 
         <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-          <button type="button" class="btn-outline-gold" id="open-upload-research-btn" style="padding:7px 14px; font-size:0.78rem;">
+          <button type="button" class="btn-outline-gold" id="open-upload-research-btn" style="display:none; padding:7px 14px; font-size:0.78rem;">
             + Upload Research
+          </button>
+          <button type="button" class="btn-outline-gold" id="research-unlock-header-btn" data-open-pricing="research_weekly" style="padding:7px 14px; font-size:0.78rem;">
+            Unlock Full Access &rarr;
           </button>
           <button type="button" class="section-link" id="research-view-all-btn">
             <span id="research-view-all-label">View All</span>
@@ -485,8 +492,9 @@
         </button>
       </div>
 
-      <!-- Main Responsive Split: Left (History Chart + Key Levels + Insight) / Right (Live BTC Markets List) -->
-      <div class="prob-main-grid">
+      <!-- Main Responsive Split wrapped in Soft Paywall -->
+      <div class="paywall-wrap" id="prob-paywall-wrap">
+      <div class="prob-main-grid" id="prob-paywall-content">
         <div style="display:flex; flex-direction:column; gap:16px;">
           <!-- Probability History Chart Card -->
           <div class="lux-card">
@@ -561,6 +569,27 @@
             <div class="skeleton" style="height:64px;"></div>
           </div>
         </div>
+      </div>
+
+      <!-- Soft Paywall Overlay for Probability Data -->
+      <div class="paywall-overlay" id="prob-paywall-overlay" style="display:none;">
+        <div class="paywall-box">
+          <div class="paywall-lock-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="4" y="11" width="16" height="10" rx="2"/>
+              <path d="M8 11V7a4 4 0 0 1 8 0v4"/>
+            </svg>
+          </div>
+          <h3 class="paywall-title">Unlock Bitcoin Probability Data</h3>
+          <p class="paywall-desc">
+            Akses grafik historis <strong>1M–1Y</strong>, <strong>Key Levels (7d / 30d)</strong>, dan seluruh <strong>target naik &amp; turun Bitcoin live</strong>. Mulai <strong>Rp 15.000/minggu</strong> atau hemat 79% dengan <strong>Bundle Rp 25.000/bulan</strong>.
+          </p>
+          <div class="paywall-actions row">
+            <button type="button" class="btn-solid-gold" data-open-pricing="bundle_monthly">Unlock Now &rarr;</button>
+            <button type="button" class="btn-outline-gold" data-open-auth="login" id="prob-paywall-signin-btn">Sign In</button>
+          </div>
+        </div>
+      </div>
       </div>
     </section>
 
@@ -774,7 +803,10 @@
         </div>
       </div>
 
-      <div style="padding-top:18px; border-top:1px solid rgba(255,255,255,0.08);">
+      <div style="padding-top:18px; border-top:1px solid rgba(255,255,255,0.08); display:flex; flex-direction:column; gap:10px;">
+        <button type="button" class="btn-outline-gold" data-open-pricing="bundle_monthly" style="width:100%;">
+          Membership &amp; Pricing &rarr;
+        </button>
         <a href="https://discord.gg/qMZsw34Qby" target="_blank" rel="noopener noreferrer" class="btn-solid-gold" style="width:100%;">
           Join Official Discord &rarr;
         </a>
@@ -812,17 +844,55 @@
         <p id="reader-abstract" style="font-size:0.88rem; color:#d4d1ca; line-height:1.65;"></p>
       </div>
 
-      <div class="paper-box" id="reader-takeaways-box">
-        <div class="paper-box-eyebrow">Key Takeaways</div>
-        <ul class="paper-takeaways" id="reader-takeaways"></ul>
+      <!-- Soft Paywall Gate inside Paper Reader -->
+      <div class="paywall-wrap" id="reader-paywall-block" style="display:none; min-height:280px; margin-bottom:14px;">
+        <div class="paywall-blurred" aria-hidden="true" style="padding:18px;">
+          <div class="paper-box">
+            <div class="paper-box-eyebrow">Key Takeaways</div>
+            <ul class="paper-takeaways">
+              <li>Institutional cycle structure, realized price bands, and ETF liquidity transmission metrics across global risk regimes.</li>
+              <li>Risk-reward sensitivity matrix comparing base, bull, and bear drawdown scenarios with breakeven probability thresholds.</li>
+              <li>Portfolio allocation sizing, invalidation levels, and catalyst calendar for disciplined capital preservation.</li>
+            </ul>
+          </div>
+          <div class="paper-section-block">
+            <h2>1. Macro Liquidity &amp; Valuation Framework</h2>
+            <p>Detailed institutional analysis, scenario tables, quantitative models, and downloadable PDF research report exclusively available for active Research Pass and All-Access Bundle subscribers.</p>
+          </div>
+        </div>
+        <div class="paywall-overlay">
+          <div class="paywall-box">
+            <div class="paywall-lock-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="4" y="11" width="16" height="10" rx="2"/>
+                <path d="M8 11V7a4 4 0 0 1 8 0v4"/>
+              </svg>
+            </div>
+            <h3 class="paywall-title">Unlock Full Research &amp; PDF</h3>
+            <p class="paywall-desc" id="reader-paywall-desc">
+              Baca isi analisis lengkap, tabel skenario, &amp; unduh dokumen PDF resmi dengan <strong>Research Pass (Rp 15.000/minggu)</strong> atau <strong>All-Access Bundle (Rp 25.000/bulan)</strong>.
+            </p>
+            <div class="paywall-actions row">
+              <button type="button" class="btn-solid-gold" data-open-pricing="bundle_monthly">Subscribe &rarr;</button>
+              <button type="button" class="btn-outline-gold" data-open-auth="login" id="reader-paywall-signin-btn">Sign In</button>
+            </div>
+          </div>
+        </div>
       </div>
 
-      <div id="reader-body"></div>
+      <div id="reader-unlocked-content">
+        <div class="paper-box" id="reader-takeaways-box">
+          <div class="paper-box-eyebrow">Key Takeaways</div>
+          <ul class="paper-takeaways" id="reader-takeaways"></ul>
+        </div>
 
-      <div class="paper-box" style="margin-top:20px;">
-        <div class="paper-box-eyebrow">Methodology &amp; Disclosure</div>
-        <p id="reader-methodology" style="font-size:0.8rem; color:var(--text-secondary); margin-bottom:8px;"></p>
-        <p id="reader-disclaimer" style="font-size:0.76rem; color:var(--text-muted);"></p>
+        <div id="reader-body"></div>
+
+        <div class="paper-box" style="margin-top:20px;">
+          <div class="paper-box-eyebrow">Methodology &amp; Disclosure</div>
+          <p id="reader-methodology" style="font-size:0.8rem; color:var(--text-secondary); margin-bottom:8px;"></p>
+          <p id="reader-disclaimer" style="font-size:0.76rem; color:var(--text-muted);"></p>
+        </div>
       </div>
     </div>
   </div>
@@ -999,10 +1069,236 @@
     </div>
   </div>
 
+  <!-- MODAL 7: MEMBERSHIP & PRICING -->
+  <div class="modal-overlay" id="pricing-modal" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="modal-sheet wide">
+      <div class="modal-head">
+        <div>
+          <div class="eyebrow-row" style="margin-bottom:6px;">
+            <span class="eyebrow-line"></span>
+            <span class="eyebrow-text">Almere &amp; Co. Membership</span>
+          </div>
+          <h2 class="modal-title">Choose Your Access Plan</h2>
+        </div>
+        <button type="button" class="modal-close" data-close-modal="pricing-modal" aria-label="Close">&times;</button>
+      </div>
+
+      <p style="font-size:0.86rem; color:var(--text-secondary); margin-bottom:18px;">
+        Aktif instan setelah pembayaran terverifikasi. Portfolio &amp; Community tetap gratis selamanya untuk publik.
+      </p>
+
+      <div class="pricing-grid">
+        <!-- Plan 1: Research Pass -->
+        <div class="plan-card">
+          <div>
+            <span class="plan-badge">Weekly &middot; 7 Hari</span>
+            <h3 class="plan-name">Research Pass</h3>
+            <div class="plan-price-row">
+              <span class="plan-price tabular">Rp 15.000</span>
+              <span class="plan-period">/ minggu</span>
+            </div>
+            <p style="font-size:0.78rem; color:var(--text-muted); line-height:1.5;">Khusus akses penuh seluruh laporan riset independen Almere &amp; Co.</p>
+            <ul class="plan-features">
+              <li>Semua Research Paper &amp; analisis lengkap</li>
+              <li>Tabel sensitivitas &amp; Key Takeaways</li>
+              <li>Download file PDF resmi</li>
+            </ul>
+          </div>
+          <button type="button" class="btn-outline-gold" data-buy-plan="research_weekly" style="width:100%;">
+            Pilih Research Pass &rarr;
+          </button>
+        </div>
+
+        <!-- Plan 2: All-Access Bundle (Featured) -->
+        <div class="plan-card featured">
+          <div>
+            <span class="plan-badge">Best Value &middot; Hemat 79%</span>
+            <h3 class="plan-name">All-Access Bundle</h3>
+            <div class="plan-price-row">
+              <span class="plan-price tabular">Rp 25.000</span>
+              <span class="plan-period">/ bulan</span>
+            </div>
+            <p style="font-size:0.78rem; color:var(--text-secondary); line-height:1.5;">Paket penuh Research + Bitcoin Probability selama 30 hari tanpa batas.</p>
+            <ul class="plan-features">
+              <li>Semua Research Paper + PDF resmi</li>
+              <li>Semua 260+ target Bitcoin naik &amp; turun</li>
+              <li>Grafik historis 1M–1Y &amp; Key Levels</li>
+              <li>Auto-refresh live setiap 30 detik</li>
+            </ul>
+          </div>
+          <button type="button" class="btn-solid-gold" data-buy-plan="bundle_monthly" style="width:100%;">
+            Pilih Bundle Bulanan &rarr;
+          </button>
+        </div>
+
+        <!-- Plan 3: Probability Pass -->
+        <div class="plan-card">
+          <div>
+            <span class="plan-badge">Weekly &middot; 7 Hari</span>
+            <h3 class="plan-name">Probability Pass</h3>
+            <div class="plan-price-row">
+              <span class="plan-price tabular">Rp 15.000</span>
+              <span class="plan-period">/ minggu</span>
+            </div>
+            <p style="font-size:0.78rem; color:var(--text-muted); line-height:1.5;">Khusus akses penuh data probabilitas pasar Bitcoin real-time.</p>
+            <ul class="plan-features">
+              <li>Semua target Bitcoin Upside &amp; Downside</li>
+              <li>Grafik historis 1M, 3M, 6M, 1Y</li>
+              <li>Key Levels (7d/30d) &amp; Contract Telemetry</li>
+            </ul>
+          </div>
+          <button type="button" class="btn-outline-gold" data-buy-plan="probability_weekly" style="width:100%;">
+            Pilih Probability Pass &rarr;
+          </button>
+        </div>
+      </div>
+
+      <div class="payment-methods-strip">
+        <span>Instant Automated Payment:</span>
+        <span class="pm-chip">QRIS</span>
+        <span class="pm-chip">GoPay</span>
+        <span class="pm-chip">OVO</span>
+        <span class="pm-chip">DANA</span>
+        <span class="pm-chip">ShopeePay</span>
+        <span class="pm-chip">BCA / BRI / BNI / Mandiri VA</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 8: SIGN IN / REGISTER -->
+  <div class="modal-overlay" id="auth-modal" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="modal-sheet" style="max-width:440px;">
+      <div class="modal-head">
+        <div>
+          <div class="eyebrow-row" style="margin-bottom:6px;">
+            <span class="eyebrow-line"></span>
+            <span class="eyebrow-text">Member Access</span>
+          </div>
+          <h2 class="modal-title" id="auth-modal-title">Sign In to Almere &amp; Co.</h2>
+        </div>
+        <button type="button" class="modal-close" data-close-modal="auth-modal" aria-label="Close">&times;</button>
+      </div>
+
+      <div class="auth-tabs" role="tablist">
+        <button type="button" class="auth-tab-btn active" data-auth-tab="login">Sign In</button>
+        <button type="button" class="auth-tab-btn" data-auth-tab="register">Create Account</button>
+      </div>
+
+      <div class="form-error-box" id="auth-error-box"></div>
+
+      <form id="auth-form" class="form-grid" style="margin-top:12px;">
+        <div class="form-field" id="auth-name-field" style="display:none;">
+          <label class="form-label" for="auth-name">Full Name</label>
+          <input type="text" id="auth-name" class="form-input" placeholder="Nama lengkap">
+        </div>
+        <div class="form-field">
+          <label class="form-label" for="auth-email">Email Address</label>
+          <input type="email" id="auth-email" class="form-input" placeholder="you@domain.com" required autocomplete="email">
+        </div>
+        <div class="form-field">
+          <label class="form-label" for="auth-password">Password</label>
+          <input type="password" id="auth-password" class="form-input" placeholder="Minimal 6 karakter" required minlength="6" autocomplete="current-password">
+        </div>
+        <button type="submit" class="btn-solid-gold" id="auth-submit-btn" style="width:100%; margin-top:4px;">
+          Sign In &rarr;
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 9: MEMBER ACCOUNT & SUBSCRIPTION STATUS -->
+  <div class="modal-overlay" id="account-modal" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="modal-sheet" style="max-width:540px;">
+      <div class="modal-head">
+        <div>
+          <div class="eyebrow-row" style="margin-bottom:6px;">
+            <span class="eyebrow-line"></span>
+            <span class="eyebrow-text">Member Dashboard</span>
+          </div>
+          <h2 class="modal-title" id="acc-user-name">Member Account</h2>
+          <p style="font-size:0.82rem; color:var(--text-secondary); margin-top:4px;" id="acc-user-email">—</p>
+        </div>
+        <button type="button" class="modal-close" data-close-modal="account-modal" aria-label="Close">&times;</button>
+      </div>
+
+      <div class="form-grid" style="margin-bottom:18px;">
+        <div class="sub-status-row">
+          <div>
+            <div style="font-weight:500; font-size:0.9rem;">Research Papers Access</div>
+            <div style="font-size:0.75rem; color:var(--text-muted);" id="acc-research-exp">Belum aktif</div>
+          </div>
+          <span class="status-pill-locked" id="acc-research-badge">Locked</span>
+        </div>
+
+        <div class="sub-status-row">
+          <div>
+            <div style="font-weight:500; font-size:0.9rem;">Bitcoin Probability Data</div>
+            <div style="font-size:0.75rem; color:var(--text-muted);" id="acc-prob-exp">Belum aktif</div>
+          </div>
+          <span class="status-pill-locked" id="acc-prob-badge">Locked</span>
+        </div>
+      </div>
+
+      <div id="acc-orders-wrap" style="margin-bottom:18px; display:none;">
+        <div class="eyebrow-text" style="margin-bottom:8px; letter-spacing:0.14em;">Recent Orders</div>
+        <div id="acc-orders-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+      </div>
+
+      <div style="display:flex; flex-wrap:wrap; gap:10px;">
+        <button type="button" class="btn-solid-gold" data-open-pricing="bundle_monthly" style="flex:1;">
+          Upgrade / Extend Plan &rarr;
+        </button>
+        <button type="button" class="btn-outline-gold" id="logout-btn">
+          Sign Out
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 10: MAYAR QRIS SANDBOX SIMULATOR (Active when MAYAR_API_KEY is not yet set) -->
+  <div class="modal-overlay" id="qris-demo-modal" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="modal-sheet" style="max-width:430px;">
+      <div class="modal-head">
+        <div>
+          <div class="eyebrow-row" style="margin-bottom:6px;">
+            <span class="eyebrow-line"></span>
+            <span class="eyebrow-text">Mayar QRIS Sandbox</span>
+          </div>
+          <h2 class="modal-title" id="demo-plan-title">All-Access Bundle</h2>
+        </div>
+        <button type="button" class="modal-close" data-close-modal="qris-demo-modal" aria-label="Close">&times;</button>
+      </div>
+
+      <div class="qris-demo-card">
+        <div style="font-size:0.74rem; color:var(--text-muted); margin-bottom:4px;">Total Pembayaran</div>
+        <div class="plan-price tabular" id="demo-plan-amount" style="color:var(--gold-light);">Rp 25.000</div>
+        <div class="font-mono" id="demo-order-id" style="font-size:0.72rem; color:var(--text-muted); margin-top:4px;">ORDER-ID</div>
+
+        <div class="qris-fake-box" aria-hidden="true">
+          <span class="qris-cell"></span><span class="qris-cell"></span><span class="qris-cell"></span><span class="qris-cell off"></span><span class="qris-cell"></span><span class="qris-cell"></span><span class="qris-cell"></span>
+          <span class="qris-cell"></span><span class="qris-cell off"></span><span class="qris-cell"></span><span class="qris-cell"></span><span class="qris-cell"></span><span class="qris-cell off"></span><span class="qris-cell"></span>
+          <span class="qris-cell"></span><span class="qris-cell"></span><span class="qris-cell"></span><span class="qris-cell off"></span><span class="qris-cell"></span><span class="qris-cell"></span><span class="qris-cell"></span>
+          <span class="qris-cell off"></span><span class="qris-cell"></span><span class="qris-cell off"></span><span class="qris-cell"></span><span class="qris-cell off"></span><span class="qris-cell"></span><span class="qris-cell off"></span>
+          <span class="qris-cell"></span><span class="qris-cell"></span><span class="qris-cell"></span><span class="qris-cell off"></span><span class="qris-cell"></span><span class="qris-cell off"></span><span class="qris-cell"></span>
+          <span class="qris-cell"></span><span class="qris-cell off"></span><span class="qris-cell"></span><span class="qris-cell"></span><span class="qris-cell off"></span><span class="qris-cell"></span><span class="qris-cell"></span>
+          <span class="qris-cell"></span><span class="qris-cell"></span><span class="qris-cell"></span><span class="qris-cell off"></span><span class="qris-cell"></span><span class="qris-cell"></span><span class="qris-cell off"></span>
+        </div>
+
+        <p style="font-size:0.76rem; color:var(--text-secondary); line-height:1.5; margin-bottom:14px;">
+          Mode <strong>Sandbox Simulator</strong> aktif (belum ada <code>MAYAR_API_KEY</code> di <code>.env</code>). Klik tombol di bawah untuk menguji aktivasi langganan nyata di Neon PostgreSQL.
+        </p>
+
+        <button type="button" class="btn-solid-gold" id="demo-confirm-pay-btn" style="width:100%;">
+          Simulate Successful QRIS Payment &rarr;
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- NOTIFICATION TOAST -->
   <div class="toast-bar" id="app-toast" role="status" aria-live="polite"></div>
 
-  <script src="app.js?v=3.0.1"></script>
+  <script src="app.js?v=3.1.2"></script>
 </body>
 
 </html>

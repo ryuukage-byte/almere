@@ -1,20 +1,25 @@
 const { getBitcoinMarkets } = require('../../lib/polymarket_btc.js');
+const { getSessionUser } = require('../../lib/auth.js');
+const { getUserEntitlements } = require('../../lib/subscriptions.js');
+const { sanitizeBitcoinMarketsForUser } = require('../../lib/paywall_helpers.js');
+const { sendJson } = require('../../lib/http_helpers.js');
 
 module.exports = async function handler(req, res) {
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
-  res.setHeader('Cache-Control', 's-maxage=20, stale-while-revalidate=40');
+  res.setHeader('Cache-Control', 'no-store');
 
   if (req.method === 'OPTIONS') {
-    return res.status(204).end();
+    return res.status ? res.status(204).end() : (res.writeHead(204), res.end());
   }
 
   try {
+    const user = await getSessionUser(req);
+    const entitlements = await getUserEntitlements(user);
     const force = req.query && req.query.refresh === '1';
     const data = await getBitcoinMarkets(force);
-    return res.status(200).json(data);
+    const gated = sanitizeBitcoinMarketsForUser(data, entitlements);
+    return sendJson(res, 200, gated);
   } catch (err) {
-    console.error('Polymarket BTC endpoint error:', err.message);
-    return res.status(502).json({ error: err.message });
+    console.error('Bitcoin probability endpoint error:', err.message);
+    return sendJson(res, 502, { error: err.message });
   }
 };

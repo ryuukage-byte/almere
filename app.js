@@ -23,19 +23,37 @@
 
     // Research
     papers: [],
+    researchLocked: true,
     researchCat: 'All',
     researchShowAll: false,
     openPaperId: null,
 
-    // Probability (Polymarket Bitcoin Only)
+    // Probability (Bitcoin Only)
     btcMarkets: [],
     btcEvents: [],
+    probLocked: true,
     selectedMarket: null,
     probRange: '3M',
     probHistory: null,
     probDirFilter: 'all',
     pickerDirFilter: 'all',
-    pickerSearch: ''
+    pickerSearch: '',
+
+    // Auth & Membership
+    user: null,
+    entitlements: {
+      isAdmin: false,
+      hasResearch: false,
+      hasProbability: false,
+      researchExpiresAt: null,
+      probabilityExpiresAt: null,
+      activeSubscriptions: []
+    },
+    orders: [],
+    paymentConfig: null,
+    authMode: 'login',
+    pendingPlanId: null,
+    pendingDemoOrder: null
   };
 
   const DISCORD_URL = 'https://discord.gg/qMZsw34Qby';
@@ -766,24 +784,31 @@
   // =========================================================================
   async function loadResearchPapers() {
     let basePapers = [];
+    let isLocked = true;
     try {
-      const res = await fetch('/api/research?v=' + Date.now());
-      if (res.ok) basePapers = await res.json();
+      const res = await fetch('/api/research?v=' + Date.now(), { credentials: 'same-origin' });
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data)) {
+          basePapers = data;
+          isLocked = !state.entitlements.hasResearch;
+        } else if (data && Array.isArray(data.papers)) {
+          basePapers = data.papers;
+          isLocked = Boolean(data.locked);
+        }
+      }
     } catch (_) {}
 
-    if (!basePapers.length) {
+    state.researchLocked = isLocked;
+
+    // Only merge custom localStorage papers if admin
+    let custom = [];
+    if (state.entitlements.isAdmin) {
       try {
-        const res = await fetch('data/research_papers.json?v=' + Date.now());
-        if (res.ok) basePapers = await res.json();
+        const raw = localStorage.getItem('almere_custom_research_papers');
+        if (raw) custom = JSON.parse(raw);
       } catch (_) {}
     }
-
-    // Merge user-uploaded custom papers from localStorage
-    let custom = [];
-    try {
-      const raw = localStorage.getItem('almere_custom_research_papers');
-      if (raw) custom = JSON.parse(raw);
-    } catch (_) {}
 
     const mergedMap = new Map();
     [...custom, ...basePapers].forEach(p => {
@@ -801,10 +826,15 @@
     renderResearchCards();
     renderHomeResearchPreview();
 
+    // If reader modal is currently open, refresh its content seamlessly after unlock
+    if (state.openPaperId && $('paper-reader-modal')?.classList.contains('open')) {
+      openPaperReader(state.openPaperId);
+    }
+
     // Support deep link ?paper=slug
     const params = new URLSearchParams(window.location.search);
     const deepSlug = params.get('paper');
-    if (deepSlug) {
+    if (deepSlug && !state.openPaperId) {
       const found = state.papers.find(p => p.id === deepSlug || p.slug === deepSlug);
       if (found) openPaperReader(found.id);
     }
@@ -813,12 +843,18 @@
   function buildResearchCardHtml(paper) {
     const bg = paper.coverImage || getCardArtwork(paper.category, paper.title);
     const cat = (paper.category || 'Macro').toUpperCase();
+    const lockTag = paper.locked
+      ? `<span class="lock-pill-mini" title="Abstract tersedia — Berlangganan untuk isi lengkap">PRO</span>`
+      : '';
     return `
       <button type="button" class="editorial-card" data-open-paper="${escapeHtml(paper.id)}">
         <div class="editorial-card-bg" style="background-image:url('${escapeHtml(bg)}');"></div>
         <div class="editorial-card-scrim"></div>
         <div class="editorial-card-content">
-          <span class="category-badge">${escapeHtml(cat)}</span>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span class="category-badge">${escapeHtml(cat)}</span>
+            ${lockTag}
+          </div>
           <h3 class="editorial-card-title">${escapeHtml(paper.title)}</h3>
           <div class="editorial-card-footer">
             <div class="editorial-meta">
@@ -885,7 +921,35 @@
     $('reader-subtitle').textContent = paper.subtitle || '';
     $('reader-abstract').textContent = paper.abstract || 'No executive summary provided.';
 
+    const isLocked = Boolean(paper.locked) && !state.entitlements.hasResearch;
+    const paywallEl = $('reader-paywall-block');
+    const unlockedEl = $('reader-unlocked-content');
     const pdfBtn = $('reader-pdf-btn');
+    const printBtn = $('reader-print-btn');
+
+    if (isLocked) {
+      if (paywallEl) paywallEl.style.display = 'block';
+      if (unlockedEl) unlockedEl.style.display = 'none';
+      if (pdfBtn) pdfBtn.style.display = 'none';
+      if (printBtn) printBtn.style.display = 'none';
+      const signinBtn = $('reader-paywall-signin-btn');
+      if (signinBtn) signinBtn.style.display = state.user ? 'none' : 'inline-flex';
+      const descEl = $('reader-paywall-desc');
+      if (descEl) {
+        const metaParts = [];
+        if (paper.sectionCount) metaParts.push(`${paper.sectionCount} bagian analisis lengkap`);
+        if (paper.hasPdf) metaParts.push('dokumen PDF resmi');
+        const extra = metaParts.length ? ` (${metaParts.join(' & ')})` : '';
+        descEl.innerHTML = `Abstrak tersedia publik. Buka isi lengkap${extra} dengan <strong>Research Pass (Rp 15.000/minggu)</strong> atau <strong>All-Access Bundle (Rp 25.000/bulan)</strong>.`;
+      }
+      openModal('paper-reader-modal');
+      return;
+    }
+
+    if (paywallEl) paywallEl.style.display = 'none';
+    if (unlockedEl) unlockedEl.style.display = 'block';
+    if (printBtn) printBtn.style.display = 'inline-flex';
+
     if (paper.pdfUrl) {
       pdfBtn.href = paper.pdfUrl;
       pdfBtn.style.display = 'inline-flex';
@@ -1019,22 +1083,19 @@
 
     let payload = null;
     try {
-      const res = await fetch(`/api/polymarket/bitcoin${forceRefresh ? '?refresh=1' : ''}`, { signal: AbortSignal.timeout(8000) });
+      const res = await fetch(`/api/polymarket/bitcoin${forceRefresh ? '?refresh=1' : ''}`, {
+        credentials: 'same-origin',
+        signal: AbortSignal.timeout(15000)
+      });
       if (res.ok) payload = await res.json();
     } catch (_) {}
-
-    if (!payload || !Array.isArray(payload.markets)) {
-      try {
-        const res = await fetch('data/polymarket_btc_cache.json?v=' + Date.now());
-        if (res.ok) payload = await res.json();
-      } catch (_) {}
-    }
 
     if (!payload || !Array.isArray(payload.markets) || !payload.markets.length) {
       if (statusEl) statusEl.textContent = 'Live Feed Unavailable';
       return;
     }
 
+    state.probLocked = Boolean(payload.locked);
     state.btcMarkets = payload.markets;
     state.btcEvents = payload.events || [];
 
@@ -1043,8 +1104,12 @@
     }
 
     if ($('prob-market-count')) {
-      $('prob-market-count').textContent = `${state.btcMarkets.length} live BTC targets`;
+      $('prob-market-count').textContent = state.probLocked
+        ? `Unlock ${payload.totalMarkets || 260}+ live BTC targets`
+        : `${state.btcMarkets.length} live BTC targets`;
     }
+
+    applyProbabilityPaywallUI();
 
     // Select flagship or keep current selection
     const currentId = state.selectedMarket?.id;
@@ -1058,6 +1123,36 @@
 
     if (nextSelected) {
       await selectBitcoinMarket(nextSelected);
+    }
+  }
+
+  function applyProbabilityPaywallUI() {
+    const contentEl = $('prob-paywall-content');
+    const overlayEl = $('prob-paywall-overlay');
+    const signinBtn = $('prob-paywall-signin-btn');
+    if (!contentEl || !overlayEl) return;
+
+    if (state.probLocked) {
+      contentEl.classList.add('paywall-blurred');
+      overlayEl.style.display = 'flex';
+      if (signinBtn) signinBtn.style.display = state.user ? 'none' : 'inline-flex';
+      // Populate soft preview curve behind the blur so visual depth looks polished
+      const nowSec = Math.floor(Date.now() / 1000);
+      const mockPts = [38, 41, 39, 44, 47, 45, 51, 54, 49, 53, 58, 56, 61, 64, 62, 68].map((p, i) => ({
+        t: nowSec - (16 - i) * 5 * 86400,
+        p
+      }));
+      state.probHistory = {
+        points: mockPts,
+        keyLevels: { ago7d: 58.0, ago30d: 44.0, current: state.selectedMarket?.probability || 68.0 }
+      };
+      $('prob-level-7d').textContent = '••.•%';
+      $('prob-level-30d').textContent = '••.•%';
+      drawProbabilityChart();
+      drawProbabilitySparkline();
+    } else {
+      contentEl.classList.remove('paywall-blurred');
+      overlayEl.style.display = 'none';
     }
   }
 
@@ -1082,7 +1177,10 @@
     // Highlight active row in matrix
     renderBtcMatrix();
 
-    // Load historical curve from Polymarket Data API v2
+    // Update Market Insight summary
+    updateMarketInsight(market, null);
+
+    // Load historical curve
     await loadProbabilityHistory(market.tokenId, state.probRange);
   }
 
@@ -1099,53 +1197,45 @@
     el.textContent = `${up ? '▲' : '▼'} ${up ? '+' : ''}${change7d.toFixed(1)}% vs. last week`;
   }
 
+  function updateMarketInsight(market, keyLevels) {
+    const el = $('prob-insight-text');
+    if (!el || !market) return;
+
+    const prob = market.probability.toFixed(1);
+    const vol = formatVolumeUsd(market.volume);
+    let sentiment = 'remains closely contested';
+    if (market.probability >= 70) sentiment = 'shows strong market conviction';
+    else if (market.probability >= 40) sentiment = 'reflects active two-way market pricing';
+    else if (market.probability >= 15) sentiment = 'implies meaningful tail-risk pricing';
+    else sentiment = 'prices this outcome as a low-probability scenario';
+
+    let trendNote = '';
+    const chg = keyLevels?.change7d ?? market.oneWeekChange;
+    if (typeof chg === 'number' && !isNaN(chg) && Math.abs(chg) >= 0.5) {
+      trendNote = chg > 0
+        ? ` Probability rose +${chg.toFixed(1)}% over the past 7 days.`
+        : ` Probability eased ${chg.toFixed(1)}% over the past 7 days.`;
+    }
+
+    el.textContent = `Market sentiment for "${market.shortLabel}" ${sentiment}, with a ${prob}% implied probability across ${vol} in active market volume.${trendNote}`;
+  }
+
   async function loadProbabilityHistory(tokenId, range = '3M') {
-    if (!tokenId) return;
+    if (state.probLocked || !tokenId) return;
 
     let hist = null;
     try {
       const res = await fetch(`/api/polymarket/history?token_id=${encodeURIComponent(tokenId)}&range=${encodeURIComponent(range)}`, {
+        credentials: 'same-origin',
         signal: AbortSignal.timeout(7000)
       });
+      if (res.status === 402) {
+        state.probLocked = true;
+        applyProbabilityPaywallUI();
+        return;
+      }
       if (res.ok) hist = await res.json();
     } catch (_) {}
-
-    // Direct browser fallback to Polymarket Data API v2 (confirmed CORS: *)
-    if (!hist || !Array.isArray(hist.points)) {
-      try {
-        const directRes = await fetch(`https://data-api.polymarket.com/v2/prices-history?token_id=${encodeURIComponent(tokenId)}&interval=max`, {
-          signal: AbortSignal.timeout(7000)
-        });
-        if (directRes.ok) {
-          const raw = await directRes.json();
-          const pts = (raw.data || []).map(x => ({ t: Number(x.timestamp), p: parseFloat((Number(x.price) * 100).toFixed(2)) })).sort((a, b) => a.t - b.t);
-          if (pts.length) {
-            const nowSec = pts[pts.length - 1].t;
-            const findNearest = (sec) => {
-              let best = pts[0];
-              for (const pt of pts) if (Math.abs(pt.t - sec) < Math.abs(best.t - sec)) best = pt;
-              return parseFloat(best.p.toFixed(1));
-            };
-            const cur = parseFloat(pts[pts.length - 1].p.toFixed(1));
-            const ago7 = findNearest(nowSec - 7 * 86400);
-            const ago30 = findNearest(nowSec - 30 * 86400);
-            const spanMap = { '1M': 30 * 86400, '3M': 90 * 86400, '6M': 180 * 86400, '1Y': 365 * 86400 };
-            const cutoff = nowSec - (spanMap[range] || 90 * 86400);
-            const sliced = pts.filter(pt => pt.t >= cutoff);
-            hist = {
-              points: sliced.length >= 2 ? sliced : pts,
-              keyLevels: {
-                current: cur,
-                ago7d: ago7,
-                ago30d: ago30,
-                change7d: parseFloat((cur - ago7).toFixed(1)),
-                change30d: parseFloat((cur - ago30).toFixed(1))
-              }
-            };
-          }
-        }
-      } catch (_) {}
-    }
 
     if (!hist || !Array.isArray(hist.points) || !hist.points.length) return;
     state.probHistory = hist;
@@ -1159,6 +1249,7 @@
       updateWeeklyDeltaUI(kl.change7d);
     }
 
+    updateMarketInsight(state.selectedMarket, kl);
     drawProbabilityChart();
     drawProbabilitySparkline();
   }
@@ -1404,15 +1495,44 @@
         return;
       }
 
-      // Select Polymarket BTC market from matrix or picker or home
+      // Select BTC market from matrix or picker or home
       const btcTrigger = e.target.closest('[data-select-btc]');
       if (btcTrigger) {
+        if (state.probLocked) {
+          openModal('pricing-modal');
+          return;
+        }
         const m = state.btcMarkets.find(x => x.id === btcTrigger.dataset.selectBtc);
         if (m) {
           closeModal('market-picker-modal');
           if (state.activeView !== 'probability') navigateTo('probability');
           selectBitcoinMarket(m);
         }
+        return;
+      }
+
+      // Open Pricing modal
+      const pricingTrigger = e.target.closest('[data-open-pricing]');
+      if (pricingTrigger) {
+        closeDrawer();
+        closeModal('paper-reader-modal');
+        closeModal('account-modal');
+        openModal('pricing-modal');
+        return;
+      }
+
+      // Open Auth modal
+      const authTrigger = e.target.closest('[data-open-auth]');
+      if (authTrigger) {
+        closeModal('paper-reader-modal');
+        openAuthModal(authTrigger.dataset.openAuth || 'login');
+        return;
+      }
+
+      // Buy Subscription Plan
+      const buyTrigger = e.target.closest('[data-buy-plan]');
+      if (buyTrigger) {
+        startPlanCheckout(buyTrigger.dataset.buyPlan);
         return;
       }
 
@@ -1528,26 +1648,37 @@
     });
     $('reader-print-btn')?.addEventListener('click', () => window.print());
 
-    // Stay Informed / Subscribe
-    $('open-subscribe-btn')?.addEventListener('click', () => openModal('subscribe-modal'));
+    // Stay Informed / Subscribe -> opens Membership Pricing directly
+    $('open-subscribe-btn')?.addEventListener('click', () => openModal('pricing-modal'));
     $('subscribe-form')?.addEventListener('submit', (e) => {
       e.preventDefault();
-      const email = $('sub-email').value.trim();
-      if (email) {
-        try {
-          const list = JSON.parse(localStorage.getItem('almere_subscribers') || '[]');
-          if (!list.includes(email)) list.push(email);
-          localStorage.setItem('almere_subscribers', JSON.stringify(list));
-        } catch (_) {}
-      }
       $('subscribe-form').reset();
       closeModal('subscribe-modal');
       showToast('Subscribed to Almere Research updates!');
     });
 
+    // Header Account Button
+    $('header-account-btn')?.addEventListener('click', () => {
+      if (state.user) {
+        renderAccountModal();
+        openModal('account-modal');
+      } else {
+        openAuthModal('login');
+      }
+    });
+
+    // Auth Modal Tabs & Form
+    document.querySelectorAll('[data-auth-tab]').forEach(btn => {
+      btn.addEventListener('click', () => switchAuthTab(btn.dataset.authTab));
+    });
+    $('auth-form')?.addEventListener('submit', handleAuthSubmit);
+    $('logout-btn')?.addEventListener('click', handleLogout);
+    $('demo-confirm-pay-btn')?.addEventListener('click', handleDemoPaymentConfirm);
+
     // Probability timeframe pills
     document.querySelectorAll('[data-prob-range]').forEach(btn => {
       btn.addEventListener('click', () => {
+        if (state.probLocked) { openModal('pricing-modal'); return; }
         state.probRange = btn.dataset.probRange;
         document.querySelectorAll('[data-prob-range]').forEach(b => b.classList.toggle('active', b === btn));
         if (state.selectedMarket) {
@@ -1559,6 +1690,7 @@
     // Probability direction filter (Matrix)
     document.querySelectorAll('[data-btc-dir]').forEach(btn => {
       btn.addEventListener('click', () => {
+        if (state.probLocked) { openModal('pricing-modal'); return; }
         state.probDirFilter = btn.dataset.btcDir;
         document.querySelectorAll('[data-btc-dir]').forEach(b => b.classList.toggle('active', b === btn));
         renderBtcMatrix();
@@ -1567,6 +1699,10 @@
 
     // Probability Picker modal
     const openPicker = () => {
+      if (state.probLocked) {
+        openModal('pricing-modal');
+        return;
+      }
       renderMarketPickerList();
       openModal('market-picker-modal');
     };
@@ -1632,22 +1768,357 @@
   }
 
   // =========================================================================
+  // 9B. AUTH, SUBSCRIPTION ENTITLEMENTS & MIDTRANS SNAP CHECKOUT
+  // =========================================================================
+  function formatExpiryDate(iso) {
+    if (!iso) return 'Belum aktif';
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return 'Aktif';
+    return 'Aktif hingga ' + d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+  }
+
+  function syncMembershipUI() {
+    const btn = $('header-account-btn');
+    const lbl = $('header-account-label');
+    const ent = state.entitlements;
+
+    if (btn && lbl) {
+      if (state.user) {
+        btn.classList.add('is-member');
+        const tag = ent.isAdmin
+          ? 'Admin'
+          : ((ent.hasResearch && ent.hasProbability) ? 'Bundle' : (ent.hasResearch || ent.hasProbability ? 'PRO' : 'Member'));
+        const shortName = (state.user.name || state.user.email.split('@')[0]).slice(0, 10);
+        lbl.innerHTML = `<span class="member-dot" aria-hidden="true"></span><span class="acc-name-desktop">${escapeHtml(shortName)} &middot; </span><span>${tag}</span>`;
+      } else {
+        btn.classList.remove('is-member');
+        lbl.textContent = 'Sign In';
+      }
+    }
+
+    // Upload Research button strictly visible to Admin only
+    const uploadBtn = $('open-upload-research-btn');
+    if (uploadBtn) uploadBtn.style.display = ent.isAdmin ? 'inline-flex' : 'none';
+
+    // Unlock CTA on Research header hidden when already entitled
+    const unlockBtn = $('research-unlock-header-btn');
+    if (unlockBtn) unlockBtn.style.display = ent.hasResearch ? 'none' : 'inline-flex';
+  }
+
+  function renderAccountModal() {
+    if (!state.user) return;
+    const ent = state.entitlements;
+    $('acc-user-name').textContent = state.user.name || 'Member Account';
+    $('acc-user-email').textContent = `${state.user.email}${ent.isAdmin ? ' · Admin' : ''}`;
+
+    const resBadge = $('acc-research-badge');
+    const resExp = $('acc-research-exp');
+    if (ent.hasResearch) {
+      resBadge.className = 'status-pill-active';
+      resBadge.textContent = ent.isAdmin ? 'Admin' : 'Active';
+      resExp.textContent = ent.isAdmin ? 'Akses penuh permanen' : formatExpiryDate(ent.researchExpiresAt);
+    } else {
+      resBadge.className = 'status-pill-locked';
+      resBadge.textContent = 'Locked';
+      resExp.textContent = 'Mulai Rp 15.000/minggu atau Bundle Rp 25.000/bulan';
+    }
+
+    const probBadge = $('acc-prob-badge');
+    const probExp = $('acc-prob-exp');
+    if (ent.hasProbability) {
+      probBadge.className = 'status-pill-active';
+      probBadge.textContent = ent.isAdmin ? 'Admin' : 'Active';
+      probExp.textContent = ent.isAdmin ? 'Akses penuh permanen' : formatExpiryDate(ent.probabilityExpiresAt);
+    } else {
+      probBadge.className = 'status-pill-locked';
+      probBadge.textContent = 'Locked';
+      probExp.textContent = 'Mulai Rp 15.000/minggu atau Bundle Rp 25.000/bulan';
+    }
+
+    const ordersWrap = $('acc-orders-wrap');
+    const ordersList = $('acc-orders-list');
+    if (ordersWrap && ordersList && Array.isArray(state.orders) && state.orders.length) {
+      ordersWrap.style.display = 'block';
+      ordersList.innerHTML = state.orders.slice(0, 5).map(o => `
+        <div class="sub-status-row" style="padding:9px 12px;">
+          <div>
+            <div style="font-size:0.82rem; font-weight:500;">${escapeHtml(o.planName)} &middot; Rp ${Number(o.amountIdr || 0).toLocaleString('en-US')}</div>
+            <div class="font-mono" style="font-size:0.68rem; color:var(--text-muted);">${escapeHtml(o.orderId)}</div>
+          </div>
+          <span class="${o.status === 'paid' ? 'status-pill-active' : 'status-pill-locked'}">${escapeHtml(o.status.toUpperCase())}</span>
+        </div>`).join('');
+    } else if (ordersWrap) {
+      ordersWrap.style.display = 'none';
+    }
+  }
+
+  function openAuthModal(mode = 'login') {
+    switchAuthTab(mode);
+    const errBox = $('auth-error-box');
+    if (errBox) { errBox.textContent = ''; errBox.classList.remove('visible'); }
+    openModal('auth-modal');
+  }
+
+  function switchAuthTab(mode) {
+    state.authMode = mode === 'register' ? 'register' : 'login';
+    document.querySelectorAll('[data-auth-tab]').forEach(b => {
+      b.classList.toggle('active', b.dataset.authTab === state.authMode);
+    });
+    const isReg = state.authMode === 'register';
+    $('auth-name-field').style.display = isReg ? 'flex' : 'none';
+    $('auth-modal-title').textContent = isReg ? 'Create Member Account' : 'Sign In to Almere & Co.';
+    $('auth-submit-btn').textContent = isReg ? 'Create Account →' : 'Sign In →';
+    $('auth-password').setAttribute('autocomplete', isReg ? 'new-password' : 'current-password');
+  }
+
+  async function handleAuthSubmit(e) {
+    e.preventDefault();
+    const errBox = $('auth-error-box');
+    const submitBtn = $('auth-submit-btn');
+    errBox.classList.remove('visible');
+
+    const email = $('auth-email').value.trim();
+    const password = $('auth-password').value;
+    const name = $('auth-name').value.trim();
+
+    const endpoint = state.authMode === 'register' ? '/api/auth/register' : '/api/auth/login';
+    const prevText = submitBtn.textContent;
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Processing...';
+
+    try {
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({ email, password, name })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || 'Autentikasi gagal.');
+      }
+
+      state.user = data.user;
+      state.entitlements = data.entitlements || state.entitlements;
+      state.orders = data.orders || [];
+      syncMembershipUI();
+
+      $('auth-form').reset();
+      closeModal('auth-modal');
+      showToast(state.authMode === 'register' ? 'Akun berhasil dibuat!' : 'Berhasil masuk!');
+
+      // Reload gated resources with fresh authenticated session
+      await Promise.all([loadResearchPapers(), loadPolymarketBitcoin(false, true)]);
+
+      // Resume checkout seamlessly if user clicked a subscription plan first
+      if (state.pendingPlanId) {
+        const planToBuy = state.pendingPlanId;
+        state.pendingPlanId = null;
+        startPlanCheckout(planToBuy);
+      }
+    } catch (err) {
+      errBox.textContent = err.message;
+      errBox.classList.add('visible');
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = prevText;
+    }
+  }
+
+  async function handleLogout() {
+    try {
+      await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' });
+    } catch (_) {}
+    state.user = null;
+    state.orders = [];
+    state.entitlements = {
+      isAdmin: false,
+      hasResearch: false,
+      hasProbability: false,
+      researchExpiresAt: null,
+      probabilityExpiresAt: null,
+      activeSubscriptions: []
+    };
+    syncMembershipUI();
+    closeModal('account-modal');
+    showToast('Berhasil keluar dari akun.');
+    await Promise.all([loadResearchPapers(), loadPolymarketBitcoin(false, true)]);
+  }
+
+  async function loadPaymentConfig() {
+    try {
+      const res = await fetch('/api/payments/config');
+      if (!res.ok) return;
+      state.paymentConfig = await res.json();
+
+      // Dynamically inject official Midtrans Snap JS if clientKey is configured
+      if (state.paymentConfig.configured && state.paymentConfig.snapJsUrl && state.paymentConfig.clientKey) {
+        if (!document.querySelector('script[data-midtrans-snap]')) {
+          const s = document.createElement('script');
+          s.src = state.paymentConfig.snapJsUrl;
+          s.setAttribute('data-client-key', state.paymentConfig.clientKey);
+          s.setAttribute('data-midtrans-snap', 'true');
+          document.head.appendChild(s);
+        }
+      }
+    } catch (_) {}
+  }
+
+  async function refreshSessionAndContent() {
+    try {
+      const res = await fetch('/api/auth/me', { credentials: 'same-origin' });
+      if (res.ok) {
+        const data = await res.json();
+        state.user = data.user || null;
+        state.entitlements = data.entitlements || state.entitlements;
+        state.orders = data.orders || [];
+      }
+    } catch (_) {}
+
+    syncMembershipUI();
+    await Promise.all([loadResearchPapers(), loadPolymarketBitcoin(false, true)]);
+  }
+
+  async function startPlanCheckout(planId) {
+    if (!state.user) {
+      state.pendingPlanId = planId;
+      closeModal('pricing-modal');
+      openAuthModal('register');
+      showToast('Daftar atau masuk dulu untuk melanjutkan pembayaran.');
+      return;
+    }
+
+    showToast('Menyiapkan pembayaran QRIS & Virtual Account...');
+
+    try {
+      const res = await fetch('/api/payments/checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({ planId })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || 'Gagal membuat transaksi.');
+      }
+
+      closeModal('pricing-modal');
+
+      // Mode 1: Real Midtrans Snap Popup (when MIDTRANS_SERVER_KEY + CLIENT_KEY are configured)
+      if (data.snapToken && window.snap && typeof window.snap.pay === 'function') {
+        window.snap.pay(data.snapToken, {
+          onSuccess: async () => {
+            showToast('Pembayaran berhasil! Mengaktifkan akses...');
+            await refreshSessionAndContent();
+          },
+          onPending: () => {
+            showToast('Menunggu penyelesaian pembayaran. Akses otomatis aktif setelah lunas.');
+          },
+          onError: () => {
+            showToast('Pembayaran gagal atau dibatalkan.');
+          }
+        });
+        return;
+      }
+
+      if (data.paymentUrl) {
+        showToast('Mengarahkan ke halaman pembayaran Mayar...');
+        window.location.href = data.paymentUrl;
+        return;
+      }
+
+      // Mode 2: Built-in QRIS Sandbox Simulator (when Midtrans API keys aren't set yet)
+      state.pendingDemoOrder = data;
+      $('demo-plan-title').textContent = data.plan?.name || planId;
+      $('demo-plan-amount').textContent = `Rp ${Number(data.amountIdr || 0).toLocaleString('en-US')}`;
+      $('demo-order-id').textContent = data.orderId;
+      openModal('qris-demo-modal');
+    } catch (err) {
+      showToast(err.message || 'Gagal memulai checkout.');
+    }
+  }
+
+  async function handleDemoPaymentConfirm() {
+    if (!state.pendingDemoOrder?.orderId) return;
+    const btn = $('demo-confirm-pay-btn');
+    btn.disabled = true;
+    btn.textContent = 'Activating Subscription...';
+
+    try {
+      const res = await fetch('/api/payments/simulate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({ orderId: state.pendingDemoOrder.orderId })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Simulasi gagal.');
+
+      state.entitlements = data.entitlements || state.entitlements;
+      state.orders = data.orders || state.orders;
+      state.pendingDemoOrder = null;
+
+      syncMembershipUI();
+      if (state.entitlements.hasProbability) {
+        state.probLocked = false;
+        applyProbabilityPaywallUI();
+      }
+      closeModal('qris-demo-modal');
+      showToast('Pembayaran QRIS terverifikasi! Akses penuh telah aktif.');
+
+      await Promise.all([loadResearchPapers(), loadPolymarketBitcoin(false, true)]);
+    } catch (err) {
+      showToast(err.message);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Simulate Successful QRIS Payment →';
+    }
+  }
+
+  // =========================================================================
   // 10. BOOTSTRAP
   // =========================================================================
-  function init() {
+  async function init() {
     bindEvents();
     renderCommunityDiscussions();
     navigateTo(detectInitialView(), false);
+
+    // Bootstrap auth session + payment config first so gated endpoints know entitlements
+    await Promise.all([
+      loadPaymentConfig(),
+      (async () => {
+        try {
+          const res = await fetch('/api/auth/me', { credentials: 'same-origin' });
+          if (res.ok) {
+            const data = await res.json();
+            state.user = data.user || null;
+            state.entitlements = data.entitlements || state.entitlements;
+            state.orders = data.orders || [];
+          }
+        } catch (_) {}
+        syncMembershipUI();
+      })()
+    ]);
 
     // Load all live data feeds in parallel
     loadPortfolioData();
     loadResearchPapers();
     loadPolymarketBitcoin(false);
 
+    // If redirected back from Mayar checkout (?paid=1), show confirmation & refresh entitlements
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get('paid') === '1') {
+      showToast('Pembayaran diterima! Memverifikasi aktivasi akses...');
+      setTimeout(() => refreshSessionAndContent(), 1800);
+      try {
+        history.replaceState(null, '', window.location.pathname + window.location.hash);
+      } catch (_) {}
+    }
+
     // Near real-time auto-polling every 30s while tab is visible
     setInterval(() => {
       if (document.hidden) return;
-      if (state.activeView === 'probability' || state.activeView === 'home') {
+      if ((state.activeView === 'probability' || state.activeView === 'home') && !state.probLocked) {
         loadPolymarketBitcoin(false, true);
       }
       if (state.activeView === 'portfolio' || state.activeView === 'home') {

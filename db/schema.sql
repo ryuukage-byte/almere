@@ -44,3 +44,50 @@ CREATE TABLE IF NOT EXISTS portfolio_snapshots (
 );
 
 CREATE INDEX IF NOT EXISTS idx_snapshots_time ON portfolio_snapshots(snapshot_time);
+
+-- ============================================================================
+-- Almere & Co — Members, Subscriptions & Midtrans Payment Orders
+-- ============================================================================
+
+CREATE TABLE IF NOT EXISTS users (
+    id SERIAL PRIMARY KEY,
+    email VARCHAR(255) UNIQUE NOT NULL,
+    name VARCHAR(120) NOT NULL DEFAULT '',
+    password_hash TEXT NOT NULL,
+    role VARCHAR(24) NOT NULL DEFAULT 'member', -- 'member' | 'admin'
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_users_email ON users(LOWER(email));
+
+CREATE TABLE IF NOT EXISTS subscriptions (
+    id SERIAL PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    plan VARCHAR(40) NOT NULL, -- 'research_weekly' | 'probability_weekly' | 'bundle_monthly'
+    status VARCHAR(24) NOT NULL DEFAULT 'active', -- 'active' | 'expired' | 'cancelled'
+    starts_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    expires_at TIMESTAMPTZ NOT NULL,
+    order_id VARCHAR(96),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_subscriptions_user_exp ON subscriptions(user_id, expires_at DESC);
+
+CREATE TABLE IF NOT EXISTS payment_orders (
+    id SERIAL PRIMARY KEY,
+    order_id VARCHAR(96) UNIQUE NOT NULL,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    plan VARCHAR(40) NOT NULL,
+    amount_idr INTEGER NOT NULL,
+    provider VARCHAR(32) NOT NULL DEFAULT 'midtrans', -- 'midtrans' | 'midtrans_demo'
+    snap_token TEXT,
+    payment_url TEXT,
+    status VARCHAR(32) NOT NULL DEFAULT 'pending', -- 'pending' | 'paid' | 'expired' | 'failed'
+    raw_webhook JSONB,
+    paid_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_payment_orders_user ON payment_orders(user_id, created_at DESC);

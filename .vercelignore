@@ -1,4 +1,6 @@
-server.js
-lib/
-db/
+backend/
+private/
+scripts/
+nodemon.json
 .env*
+!.env.example

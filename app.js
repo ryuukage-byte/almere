@@ -1970,7 +1970,9 @@
         credentials: 'same-origin',
         body: JSON.stringify({ email, password, name })
       });
-      const data = await res.json();
+      const rawText = await res.text();
+      let data = {};
+      try { data = JSON.parse(rawText); } catch { data = { error: 'Server sedang memuat atau DATABASE_URL belum terhubung di Vercel.' }; }
       if (!res.ok) {
         throw new Error(data.error || 'Autentikasi gagal.');
       }

@@ -2433,9 +2433,20 @@ img {
   align-items: center;
   justify-content: center;
   padding: 20px;
-  background: radial-gradient(circle at center, rgba(10, 10, 10, 0.62) 0%, rgba(7, 7, 7, 0.86) 100%);
+  background: radial-gradient(circle at center, rgba(10, 10, 10, 0.56) 0%, rgba(7, 7, 7, 0.86) 100%);
   backdrop-filter: blur(3px);
   -webkit-backdrop-filter: blur(3px);
+}
+
+.paywall-overlay-top {
+  align-items: flex-start;
+  padding-top: 32px;
+}
+
+@media (min-width: 768px) {
+  .paywall-overlay-top {
+    padding-top: 64px;
+  }
 }
 
 .paywall-box {

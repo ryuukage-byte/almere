@@ -1164,16 +1164,16 @@
   async function selectBitcoinMarket(market) {
     state.selectedMarket = market;
 
-    // Update top metric cards immediately
-    $('prob-current-pct').textContent = `${market.probability.toFixed(1)}%`;
-    $('prob-target-label').textContent = market.shortLabel;
-    $('prob-chart-pill').textContent = `${market.probability.toFixed(1)}%`;
-    $('prob-level-now').textContent = `${market.probability.toFixed(1)}%`;
+    // Update top metric cards immediately (masked when locked)
+    $('prob-current-pct').textContent = state.probLocked ? '••.•%' : `${market.probability.toFixed(1)}%`;
+    $('prob-target-label').textContent = state.probLocked ? 'BTC ≥ $•••,•••' : market.shortLabel;
+    $('prob-chart-pill').textContent = state.probLocked ? '••.•%' : `${market.probability.toFixed(1)}%`;
+    $('prob-level-now').textContent = state.probLocked ? '••.•%' : `${market.probability.toFixed(1)}%`;
 
     // Home KPI sync
     if ($('home-kpi-prob')) {
-      $('home-kpi-prob').textContent = `${market.probability.toFixed(1)}%`;
-      $('home-kpi-prob-sub').textContent = market.shortLabel;
+      $('home-kpi-prob').textContent = state.probLocked ? 'PRO Only' : `${market.probability.toFixed(1)}%`;
+      $('home-kpi-prob-sub').textContent = state.probLocked ? 'Unlock 260+ live Bitcoin odds' : market.shortLabel;
     }
 
     // Initial weekly delta from Gamma metadata
@@ -1371,6 +1371,21 @@
   function renderHomeBtcOdds() {
     const wrap = $('home-btc-odds-list');
     if (!wrap) return;
+    if (state.probLocked) {
+      wrap.innerHTML = `
+        <div class="paywall-wrap" style="min-height:176px;">
+          <div class="paywall-blurred" aria-hidden="true" style="display:flex; flex-direction:column; gap:8px;">
+            ${state.btcMarkets.slice(0, 3).map(m => buildMarketRowHtml(m, false)).join('')}
+          </div>
+          <div class="paywall-overlay" style="padding:14px;">
+            <div style="text-align:center;">
+              <div style="font-size:0.84rem; font-weight:500; color:var(--text-primary); margin-bottom:10px;">Live Bitcoin Odds &mdash; Subscriber Only</div>
+              <button type="button" class="btn-solid-gold" data-open-pricing="bundle_monthly" style="padding:8px 16px; font-size:0.78rem;">Unlock Probability &rarr;</button>
+            </div>
+          </div>
+        </div>`;
+      return;
+    }
     wrap.innerHTML = state.btcMarkets.slice(0, 4).map(m => buildMarketRowHtml(m, false)).join('');
   }
 

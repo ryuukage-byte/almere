@@ -15,7 +15,7 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400&display=swap"
     rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=3.2.0">
+  <link rel="stylesheet" href="styles.css?v=3.2.1">
 </head>
 
 <body>
@@ -466,6 +466,9 @@
         </div>
       </div>
 
+      <!-- Soft Paywall wraps Top Metric Cards + History Chart + Key Levels + BTC Market Odds -->
+      <div class="paywall-wrap" id="prob-paywall-wrap">
+      <div id="prob-paywall-content">
       <!-- 2-Column Top Cards (Matches SS 3) -->
       <div class="prob-top-grid">
         <!-- Current Probability Card with Mini Sparkline -->
@@ -492,9 +495,8 @@
         </button>
       </div>
 
-      <!-- Main Responsive Split wrapped in Soft Paywall -->
-      <div class="paywall-wrap" id="prob-paywall-wrap">
-      <div class="prob-main-grid" id="prob-paywall-content">
+      <!-- Main Responsive Split -->
+      <div class="prob-main-grid">
         <div style="display:flex; flex-direction:column; gap:16px;">
           <!-- Probability History Chart Card -->
           <div class="lux-card">
@@ -572,7 +574,8 @@
       </div>
 
       <!-- Soft Paywall Overlay for Probability Data -->
-      <div class="paywall-overlay" id="prob-paywall-overlay" style="display:none;">
+      </div>
+      <div class="paywall-overlay paywall-overlay-top" id="prob-paywall-overlay" style="display:none;">
         <div class="paywall-box">
           <div class="paywall-lock-icon" aria-hidden="true">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -1510,7 +1513,7 @@
   <!-- NOTIFICATION TOAST -->
   <div class="toast-bar" id="app-toast" role="status" aria-live="polite"></div>
 
-  <script src="app.js?v=3.2.0"></script>
+  <script src="app.js?v=3.2.1"></script>
 </body>
 
 </html>

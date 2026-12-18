@@ -11,6 +11,10 @@
       "destination": "/data/portfolio.json"
     },
     {
+      "source": "/api/:path*",
+      "destination": "/api/index?__path=:path*"
+    },
+    {
       "source": "/about",
       "destination": "/about.html"
     },

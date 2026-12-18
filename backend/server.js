@@ -19,20 +19,8 @@ const { getSessionUser } = require('../lib/auth.js');
 const { getUserEntitlements } = require('../lib/subscriptions.js');
 const { sanitizeBitcoinMarketsForUser } = require('../lib/paywall_helpers.js');
 
-// Shared API handlers (same handlers deployed on Vercel Serverless)
-const authRegisterHandler = require('../api/auth/register.js');
-const authLoginHandler = require('../api/auth/login.js');
-const authLogoutHandler = require('../api/auth/logout.js');
-const authMeHandler = require('../api/auth/me.js');
-const paymentsConfigHandler = require('../api/payments/config.js');
-const paymentsCheckoutHandler = require('../api/payments/checkout.js');
-const paymentsSubmitProofHandler = require('../api/payments/submit-proof.js');
-const paymentsWebhookHandler = require('../api/payments/webhook.js');
-const paymentsSimulateHandler = require('../api/payments/simulate.js');
-const adminOverviewHandler = require('../api/admin/overview.js');
-const adminReviewHandler = require('../api/admin/review.js');
-const adminGrantHandler = require('../api/admin/grant.js');
-const researchHandler = require('../api/research/index.js');
+// Unified API Router (identical to Vercel's single api/index.js serverless function)
+const unifiedApiHandler = require('../api/index.js');
 
 const PORT = process.env.PORT || 4173;
 let dbConnected = false;
@@ -73,85 +61,15 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
-  // --- AUTH ROUTES ---
-  if (reqPath === '/api/auth/register') return authRegisterHandler(req, res);
-  if (reqPath === '/api/auth/login') return authLoginHandler(req, res);
-  if (reqPath === '/api/auth/logout') return authLogoutHandler(req, res);
-  if (reqPath === '/api/auth/me') return authMeHandler(req, res);
-
-  // --- PAYMENT & SUBSCRIPTION ROUTES ---
-  if (reqPath === '/api/payments/config') return paymentsConfigHandler(req, res);
-  if (reqPath === '/api/payments/checkout') return paymentsCheckoutHandler(req, res);
-  if (reqPath === '/api/payments/submit-proof') return paymentsSubmitProofHandler(req, res);
-  if (reqPath === '/api/payments/webhook') return paymentsWebhookHandler(req, res);
-  if (reqPath === '/api/payments/simulate') return paymentsSimulateHandler(req, res);
-
-  // --- ADMIN ROUTES ---
-  if (reqPath === '/api/admin/overview') return adminOverviewHandler(req, res);
-  if (reqPath === '/api/admin/review') return adminReviewHandler(req, res);
-  if (reqPath === '/api/admin/grant') return adminGrantHandler(req, res);
-
-  // --- RESEARCH ROUTE (Server-side Soft Paywall) ---
-  if (reqPath === '/api/research') return researchHandler(req, res);
-
-  // --- BITCOIN PROBABILITY ROUTES (Server-side Soft Paywall) ---
-  if (reqPath === '/api/polymarket/bitcoin') {
-    try {
-      const user = await getSessionUser(req);
-      const entitlements = await getUserEntitlements(user);
-      const force = searchParams.get('refresh') === '1';
-      let data;
-      try {
-        data = await getBitcoinMarkets(force);
-      } catch (fetchErr) {
-        const cachePath = path.join(__dirname, '..', 'data', 'polymarket_btc_cache.json');
-        if (fs.existsSync(cachePath)) {
-          data = JSON.parse(fs.readFileSync(cachePath, 'utf8'));
-        } else {
-          throw fetchErr;
-        }
-      }
-      const gated = sanitizeBitcoinMarketsForUser(data, entitlements);
-      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
-      res.end(JSON.stringify(gated));
-    } catch (err) {
-      console.error('Error fetching Bitcoin probability markets:', err.message);
-      res.writeHead(502, { 'Content-Type': 'application/json; charset=utf-8' });
-      res.end(JSON.stringify({ error: err.message }));
-    }
-    return;
-  }
-
-  if (reqPath === '/api/polymarket/history') {
-    try {
-      const user = await getSessionUser(req);
-      const entitlements = await getUserEntitlements(user);
-      if (!entitlements.hasProbability) {
-        res.writeHead(402, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
-        res.end(JSON.stringify({
-          locked: true,
-          requiredPlans: ['probability_weekly', 'bundle_monthly'],
-          error: 'Berlangganan Probability Pass atau All-Access Bundle untuk membuka data historis.'
-        }));
-        return;
-      }
-
-      const tokenId = searchParams.get('token_id') || searchParams.get('tokenId');
-      const range = searchParams.get('range') || '3M';
-      if (!tokenId) {
-        res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
-        res.end(JSON.stringify({ error: 'token_id query parameter is required' }));
-        return;
-      }
-      const data = await getMarketHistory(tokenId, range);
-      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
-      res.end(JSON.stringify(data));
-    } catch (err) {
-      console.error('Error fetching probability history:', err.message);
-      res.writeHead(502, { 'Content-Type': 'application/json; charset=utf-8' });
-      res.end(JSON.stringify({ error: err.message }));
-    }
-    return;
+  // --- UNIFIED API ROUTES (Auth, Payments, Admin, Research, Probability) ---
+  if (
+    reqPath.startsWith('/api/auth/') ||
+    reqPath.startsWith('/api/payments/') ||
+    reqPath.startsWith('/api/admin/') ||
+    reqPath === '/api/research' ||
+    reqPath.startsWith('/api/polymarket/')
+  ) {
+    return unifiedApiHandler(req, res);
   }
 
   // --- API ROUTE: /api/portfolio/summary ---

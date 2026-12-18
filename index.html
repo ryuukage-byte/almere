@@ -15,7 +15,7 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400&display=swap"
     rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=3.1.1">
+  <link rel="stylesheet" href="styles.css?v=3.2.0">
 </head>
 
 <body>
@@ -706,6 +706,157 @@
       </div>
     </section>
 
+    <!-- ==================================================================
+         VIEW 5: ADMIN COMMAND CENTER (Strictly Admin Role Only)
+         ================================================================== -->
+    <section class="view-section" id="view-admin" aria-label="Admin Command Center">
+      <div class="editorial-hero">
+        <div class="hero-artwork globe" aria-hidden="true"></div>
+        <div class="hero-copy">
+          <div class="eyebrow-row">
+            <span class="eyebrow-line"></span>
+            <span class="eyebrow-text">Admin Command Center</span>
+          </div>
+          <h1 class="hero-title">Revenue &amp;<br>Payment Approvals.</h1>
+          <p class="hero-subtitle">Pantau statistik pemasukan, verifikasi bukti transfer QRIS DANA Bisnis, dan kelola akses member aktif.</p>
+          <div class="hero-meta-bar">
+            <button type="button" class="btn-outline-gold" id="admin-refresh-btn" style="padding:7px 14px; font-size:0.78rem;">
+              Refresh Data &#8635;
+            </button>
+            <button type="button" class="btn-solid-gold" id="admin-upload-research-shortcut" style="padding:7px 14px; font-size:0.78rem;">
+              + Upload Research
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Guard shown if non-admin visits #admin -->
+      <div class="lux-card" id="admin-guard-box" style="display:none; text-align:center; padding:36px 24px;">
+        <h3 class="paywall-title">Admin Access Required</h3>
+        <p class="paywall-desc">Halaman ini hanya dapat diakses oleh akun Admin Almere &amp; Co.</p>
+        <button type="button" class="btn-solid-gold" data-open-auth="login">Sign In as Admin &rarr;</button>
+      </div>
+
+      <div id="admin-main-content" style="display:none;">
+        <!-- 4-Col Revenue & Operations KPIs -->
+        <div class="admin-kpi-grid">
+          <div class="kpi-mini-card">
+            <div class="kpi-mini-head">
+              <span class="kpi-mini-label">Total Pemasukan</span>
+            </div>
+            <div class="kpi-mini-value tabular" id="adm-kpi-total-rev">Rp 0</div>
+            <div class="kpi-mini-delta delta-up tabular" id="adm-kpi-paid-count">0 order lunas</div>
+          </div>
+
+          <div class="kpi-mini-card">
+            <div class="kpi-mini-head">
+              <span class="kpi-mini-label">Bulan Ini</span>
+            </div>
+            <div class="kpi-mini-value tabular" id="adm-kpi-month-rev">Rp 0</div>
+            <div class="kpi-mini-delta delta-neutral tabular" id="adm-kpi-today-rev">Hari ini: Rp 0</div>
+          </div>
+
+          <div class="kpi-mini-card">
+            <div class="kpi-mini-head">
+              <span class="kpi-mini-label">Menunggu ACC</span>
+            </div>
+            <div class="kpi-mini-value tabular" id="adm-kpi-waiting" style="color:var(--gold-light);">0</div>
+            <div class="kpi-mini-delta delta-neutral tabular" id="adm-kpi-awaiting-proof">0 belum upload bukti</div>
+          </div>
+
+          <div class="kpi-mini-card">
+            <div class="kpi-mini-head">
+              <span class="kpi-mini-label">Member Aktif</span>
+            </div>
+            <div class="kpi-mini-value tabular" id="adm-kpi-active-members">0</div>
+            <div class="kpi-mini-delta delta-neutral tabular" id="adm-kpi-total-users">0 total akun</div>
+          </div>
+        </div>
+
+        <!-- Analytics Split: Monthly Revenue Chart + Plan Breakdown -->
+        <div class="admin-analytics-grid">
+          <div class="lux-card">
+            <div class="section-bar" style="margin-bottom:14px;">
+              <div class="section-heading-wrap">
+                <span class="eyebrow-line"></span>
+                <h2 class="section-heading">Pemasukan 6 Bulan Terakhir</h2>
+              </div>
+              <span class="eyebrow-text" style="letter-spacing:0.12em;">IDR Net</span>
+            </div>
+            <div class="chart-canvas-wrap" style="height:220px;">
+              <canvas id="admin-revenue-chart" class="chart-canvas"></canvas>
+            </div>
+          </div>
+
+          <div class="lux-card">
+            <div class="section-bar" style="margin-bottom:14px;">
+              <div class="section-heading-wrap">
+                <span class="eyebrow-line"></span>
+                <h2 class="section-heading">Breakdown Per Paket</h2>
+              </div>
+            </div>
+            <div id="admin-plan-breakdown" style="display:flex; flex-direction:column; gap:12px;"></div>
+          </div>
+        </div>
+
+        <!-- Payment Verification Queue & Member Tabs -->
+        <div class="lux-card" style="margin-bottom:20px;">
+          <div class="section-bar">
+            <div class="section-heading-wrap">
+              <span class="eyebrow-line"></span>
+              <h2 class="section-heading">Verifikasi &amp; Riwayat Pembayaran</h2>
+            </div>
+          </div>
+
+          <div class="filter-pills-row" id="admin-order-tabs">
+            <button type="button" class="cat-pill active" data-admin-tab="waiting">
+              Menunggu ACC <span class="admin-tab-badge" id="adm-tab-waiting-badge">0</span>
+            </button>
+            <button type="button" class="cat-pill" data-admin-tab="paid">Sudah ACC (Paid)</button>
+            <button type="button" class="cat-pill" data-admin-tab="rejected">Ditolak</button>
+            <button type="button" class="cat-pill" data-admin-tab="all">Semua Order</button>
+            <button type="button" class="cat-pill" data-admin-tab="members">Member Aktif</button>
+          </div>
+
+          <div class="admin-orders-list" id="admin-orders-list"></div>
+        </div>
+
+        <!-- Manual Grant / Aktivasi Langsung Member -->
+        <div class="lux-card">
+          <div class="section-bar" style="margin-bottom:12px;">
+            <div class="section-heading-wrap">
+              <span class="eyebrow-line"></span>
+              <h2 class="section-heading">Aktivasi Manual Member</h2>
+            </div>
+          </div>
+          <p style="font-size:0.82rem; color:var(--text-secondary); margin-bottom:14px;">
+            Aktifkan atau perpanjang paket secara langsung untuk member yang sudah konfirmasi pembayaran lewat Discord/WhatsApp.
+          </p>
+          <form id="admin-grant-form" class="form-grid two-col">
+            <div class="form-field">
+              <label class="form-label" for="adm-grant-email">Email Member (Sudah Terdaftar)</label>
+              <input type="email" id="adm-grant-email" class="form-input" placeholder="member@domain.com" required>
+            </div>
+            <div class="form-field">
+              <label class="form-label" for="adm-grant-plan">Pilih Paket</label>
+              <select id="adm-grant-plan" class="form-select">
+                <option value="bundle_monthly">All-Access Bundle — Rp 25.000 (30 Hari)</option>
+                <option value="research_weekly">Research Pass — Rp 15.000 (7 Hari)</option>
+                <option value="probability_weekly">Probability Pass — Rp 15.000 (7 Hari)</option>
+              </select>
+            </div>
+            <div class="form-field" style="grid-column:1 / -1;">
+              <label class="form-label" for="adm-grant-note">Catatan (Opsional)</label>
+              <input type="text" id="adm-grant-note" class="form-input" placeholder="e.g. Konfirmasi QRIS via Discord">
+            </div>
+            <div style="grid-column:1 / -1;">
+              <button type="submit" class="btn-solid-gold">Aktifkan Akses Sekarang &rarr;</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+
     <!-- SITE FOOTER -->
     <footer class="site-footer">
       <span>&copy; 2026 ALMERE&amp;CO. &middot; Public Transparency &amp; Independent Research</span>
@@ -800,6 +951,10 @@
             <span class="drawer-item-title">About &amp; Founders</span>
             <span class="drawer-item-sub">Farel Arya Priguna &amp; Felicia Tanuwijayaa</span>
           </a>
+          <button type="button" class="drawer-nav-item" id="drawer-admin-btn" data-nav="admin" style="display:none; border-color:rgba(201,169,110,0.35);">
+            <span class="drawer-item-title" style="color:var(--gold-light);">Admin Command Center</span>
+            <span class="drawer-item-sub">Statistik pemasukan &amp; ACC pembayaran QRIS</span>
+          </button>
         </div>
       </div>
 
@@ -1084,7 +1239,7 @@
       </div>
 
       <p style="font-size:0.86rem; color:var(--text-secondary); margin-bottom:18px;">
-        Aktif instan setelah pembayaran terverifikasi. Portfolio &amp; Community tetap gratis selamanya untuk publik.
+        Bayar langsung via <strong>QRIS DANA Bisnis</strong> tanpa biaya admin tambahan. Setelah kirim bukti transfer, akses akan di-ACC cepat oleh tim Almere &amp; Co. Portfolio &amp; Community tetap gratis selamanya.
       </p>
 
       <div class="pricing-grid">
@@ -1154,13 +1309,12 @@
       </div>
 
       <div class="payment-methods-strip">
-        <span>Instant Automated Payment:</span>
-        <span class="pm-chip">QRIS</span>
+        <span>Scan QRIS DANA Bisnis (0% Fee) via:</span>
+        <span class="pm-chip">DANA</span>
         <span class="pm-chip">GoPay</span>
         <span class="pm-chip">OVO</span>
-        <span class="pm-chip">DANA</span>
         <span class="pm-chip">ShopeePay</span>
-        <span class="pm-chip">BCA / BRI / BNI / Mandiri VA</span>
+        <span class="pm-chip">BCA / Mandiri / BRI / BNI Mobile</span>
       </div>
     </div>
   </div>
@@ -1245,6 +1399,9 @@
       </div>
 
       <div style="display:flex; flex-wrap:wrap; gap:10px;">
+        <button type="button" class="btn-solid-gold" id="acc-open-admin-btn" style="display:none; width:100%;">
+          Buka Admin Command Center &rarr;
+        </button>
         <button type="button" class="btn-solid-gold" data-open-pricing="bundle_monthly" style="flex:1;">
           Upgrade / Extend Plan &rarr;
         </button>
@@ -1255,50 +1412,105 @@
     </div>
   </div>
 
-  <!-- MODAL 10: MAYAR QRIS SANDBOX SIMULATOR (Active when MAYAR_API_KEY is not yet set) -->
-  <div class="modal-overlay" id="qris-demo-modal" role="dialog" aria-modal="true" aria-hidden="true">
-    <div class="modal-sheet" style="max-width:430px;">
+  <!-- MODAL 10: MANUAL QRIS DANA BISNIS CHECKOUT & PROOF UPLOAD -->
+  <div class="modal-overlay" id="qris-checkout-modal" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="modal-sheet wide">
       <div class="modal-head">
         <div>
           <div class="eyebrow-row" style="margin-bottom:6px;">
             <span class="eyebrow-line"></span>
-            <span class="eyebrow-text">Mayar QRIS Sandbox</span>
+            <span class="eyebrow-text">QRIS DANA Bisnis &middot; 0% Biaya Admin</span>
           </div>
-          <h2 class="modal-title" id="demo-plan-title">All-Access Bundle</h2>
+          <h2 class="modal-title" id="qris-plan-title">All-Access Bundle</h2>
+          <p class="font-mono" id="qris-order-id" style="font-size:0.74rem; color:var(--text-muted); margin-top:4px;">ORDER-ID</p>
         </div>
-        <button type="button" class="modal-close" data-close-modal="qris-demo-modal" aria-label="Close">&times;</button>
+        <button type="button" class="modal-close" data-close-modal="qris-checkout-modal" aria-label="Close">&times;</button>
       </div>
 
-      <div class="qris-demo-card">
-        <div style="font-size:0.74rem; color:var(--text-muted); margin-bottom:4px;">Total Pembayaran</div>
-        <div class="plan-price tabular" id="demo-plan-amount" style="color:var(--gold-light);">Rp 25.000</div>
-        <div class="font-mono" id="demo-order-id" style="font-size:0.72rem; color:var(--text-muted); margin-top:4px;">ORDER-ID</div>
+      <div class="qris-checkout-grid">
+        <!-- Left: QRIS Image & Unique Amount -->
+        <div class="qris-display-card">
+          <div style="font-size:0.74rem; color:var(--text-secondary);">Scan QRIS ini pakai m-Banking / E-Wallet apa saja</div>
+          <div class="qris-img-frame">
+            <img src="assets/qris-dana-bisnis.jpg" alt="QRIS DANA Bisnis Almere & Co." id="qris-checkout-img">
+          </div>
 
-        <div class="qris-fake-box" aria-hidden="true">
-          <span class="qris-cell"></span><span class="qris-cell"></span><span class="qris-cell"></span><span class="qris-cell off"></span><span class="qris-cell"></span><span class="qris-cell"></span><span class="qris-cell"></span>
-          <span class="qris-cell"></span><span class="qris-cell off"></span><span class="qris-cell"></span><span class="qris-cell"></span><span class="qris-cell"></span><span class="qris-cell off"></span><span class="qris-cell"></span>
-          <span class="qris-cell"></span><span class="qris-cell"></span><span class="qris-cell"></span><span class="qris-cell off"></span><span class="qris-cell"></span><span class="qris-cell"></span><span class="qris-cell"></span>
-          <span class="qris-cell off"></span><span class="qris-cell"></span><span class="qris-cell off"></span><span class="qris-cell"></span><span class="qris-cell off"></span><span class="qris-cell"></span><span class="qris-cell off"></span>
-          <span class="qris-cell"></span><span class="qris-cell"></span><span class="qris-cell"></span><span class="qris-cell off"></span><span class="qris-cell"></span><span class="qris-cell off"></span><span class="qris-cell"></span>
-          <span class="qris-cell"></span><span class="qris-cell off"></span><span class="qris-cell"></span><span class="qris-cell"></span><span class="qris-cell off"></span><span class="qris-cell"></span><span class="qris-cell"></span>
-          <span class="qris-cell"></span><span class="qris-cell"></span><span class="qris-cell"></span><span class="qris-cell off"></span><span class="qris-cell"></span><span class="qris-cell"></span><span class="qris-cell off"></span>
+          <div class="qris-amount-box">
+            <div>
+              <div style="font-size:0.68rem; color:var(--text-secondary); text-transform:uppercase; letter-spacing:0.08em;">Nominal Transfer Tepat</div>
+              <div class="plan-price tabular" id="qris-payable-amount" style="color:var(--gold-light); font-size:1.45rem;">Rp 25.000</div>
+              <div style="font-size:0.7rem; color:var(--text-muted);" id="qris-code-note">Termasuk kode unik 3 digit agar cepat di-ACC</div>
+            </div>
+            <button type="button" class="btn-outline-gold" id="copy-qris-amount-btn" style="padding:7px 12px; font-size:0.74rem;">
+              Salin
+            </button>
+          </div>
+
+          <a href="assets/qris-dana-bisnis.jpg" download="QRIS-Almere-DANA-Bisnis.jpg" class="btn-outline-gold" style="width:100%; font-size:0.78rem; padding:8px 14px;">
+            Download Gambar QRIS &darr;
+          </a>
         </div>
 
-        <p style="font-size:0.76rem; color:var(--text-secondary); line-height:1.5; margin-bottom:14px;">
-          Mode <strong>Sandbox Simulator</strong> aktif (belum ada <code>MAYAR_API_KEY</code> di <code>.env</code>). Klik tombol di bawah untuk menguji aktivasi langganan nyata di Neon PostgreSQL.
-        </p>
+        <!-- Right: Submit Proof Form -->
+        <div>
+          <h3 style="font-family:var(--font-serif); font-size:1.15rem; font-weight:400; margin-bottom:6px;">Konfirmasi &amp; Kirim Bukti Transfer</h3>
+          <p style="font-size:0.8rem; color:var(--text-secondary); line-height:1.5; margin-bottom:14px;">
+            Setelah transfer sesuai nominal di samping, unggah screenshot bukti pembayaran agar Admin dapat langsung mengaktifkan paketmu.
+          </p>
 
-        <button type="button" class="btn-solid-gold" id="demo-confirm-pay-btn" style="width:100%;">
-          Simulate Successful QRIS Payment &rarr;
-        </button>
+          <div class="form-error-box" id="qris-error-box" style="margin-bottom:12px;"></div>
+
+          <form id="qris-proof-form" class="form-grid">
+            <div class="form-field">
+              <label class="form-label" for="qris-payer-name">Nama Pengirim / Akun Bank atau E-Wallet *</label>
+              <input type="text" id="qris-payer-name" class="form-input" placeholder="Contoh: Budi Santoso (BCA / DANA)" required>
+            </div>
+
+            <div class="form-field">
+              <label class="form-label" for="qris-proof-file">Screenshot Bukti Pembayaran QRIS *</label>
+              <label class="proof-upload-zone" for="qris-proof-file">
+                <div style="font-size:0.82rem; color:var(--gold-light); font-weight:500;" id="qris-proof-label">Klik untuk pilih screenshot bukti bayar (JPG / PNG)</div>
+                <div style="font-size:0.7rem; color:var(--text-muted); margin-top:3px;">Otomatis dikompres aman &amp; cepat</div>
+                <img id="qris-proof-preview" class="proof-preview-img" style="display:none;" alt="Preview bukti pembayaran">
+              </label>
+              <input type="file" id="qris-proof-file" accept="image/*" style="display:none;">
+            </div>
+
+            <div class="form-field">
+              <label class="form-label" for="qris-payer-note">Catatan Tambahan (Opsional)</label>
+              <input type="text" id="qris-payer-note" class="form-input" placeholder="Contoh: Transfer via Livin Mandiri jam 21:15">
+            </div>
+
+            <button type="submit" class="btn-solid-gold" id="qris-submit-proof-btn" style="width:100%;">
+              Saya Sudah Bayar &mdash; Kirim Bukti &rarr;
+            </button>
+          </form>
+        </div>
       </div>
+    </div>
+  </div>
+
+  <!-- MODAL 11: PROOF IMAGE LIGHTBOX (Admin Zoom) -->
+  <div class="modal-overlay" id="proof-lightbox-modal" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="modal-sheet" style="max-width:620px; text-align:center;">
+      <div class="modal-head">
+        <div>
+          <div class="eyebrow-row" style="margin-bottom:4px;">
+            <span class="eyebrow-line"></span>
+            <span class="eyebrow-text">Bukti Transfer QRIS</span>
+          </div>
+          <h2 class="modal-title" id="lightbox-order-title">Bukti Pembayaran</h2>
+        </div>
+        <button type="button" class="modal-close" data-close-modal="proof-lightbox-modal" aria-label="Close">&times;</button>
+      </div>
+      <img id="lightbox-proof-img" src="" alt="Bukti transfer full view" style="max-height:70dvh; margin:0 auto; border-radius:12px; border:1px solid rgba(255,255,255,0.12);">
     </div>
   </div>
 
   <!-- NOTIFICATION TOAST -->
   <div class="toast-bar" id="app-toast" role="status" aria-live="polite"></div>
 
-  <script src="app.js?v=3.1.2"></script>
+  <script src="app.js?v=3.2.0"></script>
 </body>
 
 </html>

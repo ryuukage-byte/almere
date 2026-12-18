@@ -91,3 +91,13 @@ CREATE TABLE IF NOT EXISTS payment_orders (
 );
 
 CREATE INDEX IF NOT EXISTS idx_payment_orders_user ON payment_orders(user_id, created_at DESC);
+
+-- Safe migrations for Manual QRIS Bisnis & Admin Verification fields
+ALTER TABLE payment_orders ADD COLUMN IF NOT EXISTS unique_code INTEGER DEFAULT 0;
+ALTER TABLE payment_orders ADD COLUMN IF NOT EXISTS payable_amount_idr INTEGER DEFAULT 0;
+ALTER TABLE payment_orders ADD COLUMN IF NOT EXISTS payer_name VARCHAR(160);
+ALTER TABLE payment_orders ADD COLUMN IF NOT EXISTS payer_note TEXT;
+ALTER TABLE payment_orders ADD COLUMN IF NOT EXISTS proof_image TEXT;
+ALTER TABLE payment_orders ADD COLUMN IF NOT EXISTS admin_note TEXT;
+ALTER TABLE payment_orders ADD COLUMN IF NOT EXISTS reviewed_by INTEGER;
+ALTER TABLE payment_orders ADD COLUMN IF NOT EXISTS reviewed_at TIMESTAMPTZ;

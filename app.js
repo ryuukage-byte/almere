@@ -53,7 +53,10 @@
     paymentConfig: null,
     authMode: 'login',
     pendingPlanId: null,
-    pendingDemoOrder: null
+    activeQrisOrder: null,
+    proofDataUrl: '',
+    adminData: null,
+    adminTab: 'waiting'
   };
 
   const DISCORD_URL = 'https://discord.gg/qMZsw34Qby';
@@ -177,7 +180,7 @@
   // =========================================================================
   // 3. NAVIGATION & ROUTING
   // =========================================================================
-  const VALID_VIEWS = ['home', 'portfolio', 'research', 'probability', 'community'];
+  const VALID_VIEWS = ['home', 'portfolio', 'research', 'probability', 'community', 'admin'];
 
   function detectInitialView() {
     const path = window.location.pathname.replace(/^\/+|\/+$/g, '').toLowerCase();
@@ -185,6 +188,7 @@
     if (path === 'probability') return 'probability';
     if (path === 'community') return 'community';
     if (path === 'portfolio') return 'portfolio';
+    if (path === 'admin') return 'admin';
 
     const hash = window.location.hash.replace('#', '').toLowerCase();
     if (VALID_VIEWS.includes(hash)) return hash;
@@ -232,6 +236,7 @@
         drawProbabilityChart();
         drawProbabilitySparkline();
       }
+      if (view === 'admin') loadAdminDashboard();
     });
   }
 
@@ -1673,7 +1678,57 @@
     });
     $('auth-form')?.addEventListener('submit', handleAuthSubmit);
     $('logout-btn')?.addEventListener('click', handleLogout);
-    $('demo-confirm-pay-btn')?.addEventListener('click', handleDemoPaymentConfirm);
+
+    // Manual QRIS Checkout Form & Proof Upload
+    $('copy-qris-amount-btn')?.addEventListener('click', () => {
+      if (!state.activeQrisOrder) return;
+      navigator.clipboard?.writeText(String(state.activeQrisOrder.payableAmountIdr));
+      showToast(`Nominal Rp ${state.activeQrisOrder.payableAmountIdr.toLocaleString('id-ID')} disalin!`);
+    });
+    $('qris-proof-file')?.addEventListener('change', handleProofFileSelect);
+    $('qris-proof-form')?.addEventListener('submit', handleSubmitProof);
+
+    // Admin Command Center Controls
+    $('acc-open-admin-btn')?.addEventListener('click', () => {
+      closeModal('account-modal');
+      navigateTo('admin');
+    });
+    $('admin-refresh-btn')?.addEventListener('click', () => {
+      loadAdminDashboard();
+      showToast('Memuat ulang data Admin...');
+    });
+    $('admin-upload-research-shortcut')?.addEventListener('click', () => openModal('upload-research-modal'));
+    $('admin-grant-form')?.addEventListener('submit', handleAdminManualGrant);
+    document.querySelectorAll('[data-admin-tab]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.adminTab = btn.dataset.adminTab;
+        document.querySelectorAll('[data-admin-tab]').forEach(b => b.classList.toggle('active', b === btn));
+        renderAdminOrdersOrMembers();
+      });
+    });
+
+    // Delegated Admin Actions (ACC / Tolak / Proof Lightbox)
+    document.addEventListener('click', (e) => {
+      const approveBtn = e.target.closest('[data-admin-approve]');
+      if (approveBtn) {
+        handleAdminReview(approveBtn.dataset.adminApprove, 'approve');
+        return;
+      }
+      const rejectBtn = e.target.closest('[data-admin-reject]');
+      if (rejectBtn) {
+        handleAdminReview(rejectBtn.dataset.adminReject, 'reject');
+        return;
+      }
+      const thumb = e.target.closest('[data-zoom-proof]');
+      if (thumb) {
+        const ord = (state.adminData?.orders || []).find(o => o.orderId === thumb.dataset.zoomProof);
+        if (ord && ord.proofImage) {
+          $('lightbox-order-title').textContent = `${ord.orderId} · Rp ${ord.payableAmountIdr.toLocaleString('id-ID')}`;
+          $('lightbox-proof-img').src = ord.proofImage;
+          openModal('proof-lightbox-modal');
+        }
+      }
+    });
 
     // Probability timeframe pills
     document.querySelectorAll('[data-prob-range]').forEach(btn => {
@@ -1796,13 +1851,26 @@
       }
     }
 
-    // Upload Research button strictly visible to Admin only
+    // Upload Research & Admin Panel buttons strictly visible to Admin only
     const uploadBtn = $('open-upload-research-btn');
     if (uploadBtn) uploadBtn.style.display = ent.isAdmin ? 'inline-flex' : 'none';
+
+    const drawerAdminBtn = $('drawer-admin-btn');
+    if (drawerAdminBtn) drawerAdminBtn.style.display = ent.isAdmin ? 'flex' : 'none';
+
+    const accAdminBtn = $('acc-open-admin-btn');
+    if (accAdminBtn) accAdminBtn.style.display = ent.isAdmin ? 'inline-flex' : 'none';
 
     // Unlock CTA on Research header hidden when already entitled
     const unlockBtn = $('research-unlock-header-btn');
     if (unlockBtn) unlockBtn.style.display = ent.hasResearch ? 'none' : 'inline-flex';
+  }
+
+  function formatOrderStatusBadge(status) {
+    if (status === 'paid') return { cls: 'status-pill-active', text: 'AKTIF / PAID' };
+    if (status === 'waiting_verification') return { cls: 'status-pill-waiting', text: 'MENUNGGU ACC' };
+    if (status === 'rejected') return { cls: 'status-pill-rejected', text: 'DITOLAK' };
+    return { cls: 'status-pill-locked', text: 'BELUM UPLOAD BUKTI' };
   }
 
   function renderAccountModal() {
@@ -1810,6 +1878,9 @@
     const ent = state.entitlements;
     $('acc-user-name').textContent = state.user.name || 'Member Account';
     $('acc-user-email').textContent = `${state.user.email}${ent.isAdmin ? ' · Admin' : ''}`;
+
+    const accAdminBtn = $('acc-open-admin-btn');
+    if (accAdminBtn) accAdminBtn.style.display = ent.isAdmin ? 'inline-flex' : 'none';
 
     const resBadge = $('acc-research-badge');
     const resExp = $('acc-research-exp');
@@ -1839,14 +1910,20 @@
     const ordersList = $('acc-orders-list');
     if (ordersWrap && ordersList && Array.isArray(state.orders) && state.orders.length) {
       ordersWrap.style.display = 'block';
-      ordersList.innerHTML = state.orders.slice(0, 5).map(o => `
-        <div class="sub-status-row" style="padding:9px 12px;">
-          <div>
-            <div style="font-size:0.82rem; font-weight:500;">${escapeHtml(o.planName)} &middot; Rp ${Number(o.amountIdr || 0).toLocaleString('en-US')}</div>
-            <div class="font-mono" style="font-size:0.68rem; color:var(--text-muted);">${escapeHtml(o.orderId)}</div>
-          </div>
-          <span class="${o.status === 'paid' ? 'status-pill-active' : 'status-pill-locked'}">${escapeHtml(o.status.toUpperCase())}</span>
-        </div>`).join('');
+      ordersList.innerHTML = state.orders.slice(0, 5).map(o => {
+        const badge = formatOrderStatusBadge(o.status);
+        const nominal = Number(o.payableAmountIdr || o.amountIdr || 0).toLocaleString('id-ID');
+        const noteLine = o.adminNote ? `<div style="font-size:0.7rem; color:var(--text-secondary); margin-top:2px;">Catatan Admin: ${escapeHtml(o.adminNote)}</div>` : '';
+        return `
+          <div class="sub-status-row" style="padding:10px 12px;">
+            <div>
+              <div style="font-size:0.82rem; font-weight:500;">${escapeHtml(o.planName)} &middot; Rp ${nominal}</div>
+              <div class="font-mono" style="font-size:0.68rem; color:var(--text-muted);">${escapeHtml(o.orderId)}</div>
+              ${noteLine}
+            </div>
+            <span class="${badge.cls}">${badge.text}</span>
+          </div>`;
+      }).join('');
     } else if (ordersWrap) {
       ordersWrap.style.display = 'none';
     }
@@ -1909,6 +1986,9 @@
 
       // Reload gated resources with fresh authenticated session
       await Promise.all([loadResearchPapers(), loadPolymarketBitcoin(false, true)]);
+      if (state.activeView === 'admin') {
+        loadAdminDashboard();
+      }
 
       // Resume checkout seamlessly if user clicked a subscription plan first
       if (state.pendingPlanId) {
@@ -1984,11 +2064,11 @@
       state.pendingPlanId = planId;
       closeModal('pricing-modal');
       openAuthModal('register');
-      showToast('Daftar atau masuk dulu untuk melanjutkan pembayaran.');
+      showToast('Daftar atau masuk dulu untuk melanjutkan pembayaran QRIS.');
       return;
     }
 
-    showToast('Menyiapkan pembayaran QRIS & Virtual Account...');
+    showToast('Menyiapkan tagihan QRIS DANA Bisnis...');
 
     try {
       const res = await fetch('/api/payments/checkout', {
@@ -1999,79 +2079,392 @@
       });
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.error || 'Gagal membuat transaksi.');
+        throw new Error(data.error || 'Gagal membuat tagihan QRIS.');
       }
 
       closeModal('pricing-modal');
 
-      // Mode 1: Real Midtrans Snap Popup (when MIDTRANS_SERVER_KEY + CLIENT_KEY are configured)
-      if (data.snapToken && window.snap && typeof window.snap.pay === 'function') {
-        window.snap.pay(data.snapToken, {
-          onSuccess: async () => {
-            showToast('Pembayaran berhasil! Mengaktifkan akses...');
-            await refreshSessionAndContent();
-          },
-          onPending: () => {
-            showToast('Menunggu penyelesaian pembayaran. Akses otomatis aktif setelah lunas.');
-          },
-          onError: () => {
-            showToast('Pembayaran gagal atau dibatalkan.');
-          }
-        });
-        return;
-      }
+      state.activeQrisOrder = data;
+      state.proofDataUrl = '';
 
-      if (data.paymentUrl) {
-        showToast('Mengarahkan ke halaman pembayaran Mayar...');
-        window.location.href = data.paymentUrl;
-        return;
-      }
+      $('qris-plan-title').textContent = `${data.plan?.name || planId} (${data.plan?.durationDays || 30} Hari)`;
+      $('qris-order-id').textContent = data.orderId;
+      $('qris-payable-amount').textContent = `Rp ${Number(data.payableAmountIdr || data.amountIdr).toLocaleString('id-ID')}`;
+      $('qris-code-note').textContent = `Rp ${Number(data.amountIdr).toLocaleString('id-ID')} + kode unik ${data.uniqueCode} (agar cepat diverifikasi)`;
+      $('qris-payer-name').value = state.user?.name || '';
+      $('qris-payer-note').value = '';
+      $('qris-proof-file').value = '';
+      $('qris-proof-preview').style.display = 'none';
+      $('qris-proof-label').textContent = 'Klik untuk pilih screenshot bukti bayar (JPG / PNG)';
+      $('qris-error-box').classList.remove('visible');
 
-      // Mode 2: Built-in QRIS Sandbox Simulator (when Midtrans API keys aren't set yet)
-      state.pendingDemoOrder = data;
-      $('demo-plan-title').textContent = data.plan?.name || planId;
-      $('demo-plan-amount').textContent = `Rp ${Number(data.amountIdr || 0).toLocaleString('en-US')}`;
-      $('demo-order-id').textContent = data.orderId;
-      openModal('qris-demo-modal');
+      openModal('qris-checkout-modal');
     } catch (err) {
-      showToast(err.message || 'Gagal memulai checkout.');
+      showToast(err.message || 'Gagal memulai checkout QRIS.');
     }
   }
 
-  async function handleDemoPaymentConfirm() {
-    if (!state.pendingDemoOrder?.orderId) return;
-    const btn = $('demo-confirm-pay-btn');
-    btn.disabled = true;
-    btn.textContent = 'Activating Subscription...';
+  function compressProofImage(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const maxDim = 960;
+          let w = img.width;
+          let h = img.height;
+          if (w > maxDim || h > maxDim) {
+            if (w >= h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+            else { w = Math.round((w * maxDim) / h); h = maxDim; }
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          resolve(canvas.toDataURL('image/jpeg', 0.78));
+        };
+        img.onerror = () => reject(new Error('File gambar tidak dapat dibaca.'));
+        img.src = reader.result;
+      };
+      reader.onerror = () => reject(new Error('Gagal membaca file bukti transfer.'));
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function handleProofFileSelect(e) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const errBox = $('qris-error-box');
+    errBox.classList.remove('visible');
 
     try {
-      const res = await fetch('/api/payments/simulate', {
+      const dataUrl = await compressProofImage(file);
+      state.proofDataUrl = dataUrl;
+      const preview = $('qris-proof-preview');
+      preview.src = dataUrl;
+      preview.style.display = 'block';
+      $('qris-proof-label').textContent = `Bukti dipilih: ${file.name}`;
+    } catch (err) {
+      errBox.textContent = err.message;
+      errBox.classList.add('visible');
+    }
+  }
+
+  async function handleSubmitProof(e) {
+    e.preventDefault();
+    if (!state.activeQrisOrder?.orderId) return;
+    const errBox = $('qris-error-box');
+    const submitBtn = $('qris-submit-proof-btn');
+    errBox.classList.remove('visible');
+
+    const payerName = $('qris-payer-name').value.trim();
+    const payerNote = $('qris-payer-note').value.trim();
+    if (!state.proofDataUrl) {
+      errBox.textContent = 'Mohon unggah screenshot bukti transfer QRIS terlebih dahulu.';
+      errBox.classList.add('visible');
+      return;
+    }
+
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Mengirim Bukti...';
+
+    try {
+      const res = await fetch('/api/payments/submit-proof', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'same-origin',
-        body: JSON.stringify({ orderId: state.pendingDemoOrder.orderId })
+        body: JSON.stringify({
+          orderId: state.activeQrisOrder.orderId,
+          payerName,
+          payerNote,
+          proofImage: state.proofDataUrl
+        })
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Simulasi gagal.');
+      if (!res.ok) throw new Error(data.error || 'Gagal mengirim bukti pembayaran.');
 
-      state.entitlements = data.entitlements || state.entitlements;
       state.orders = data.orders || state.orders;
-      state.pendingDemoOrder = null;
+      state.activeQrisOrder = null;
+      state.proofDataUrl = '';
+      closeModal('qris-checkout-modal');
+      showToast('Bukti terkirim! Menunggu ACC Admin — cek status di akunmu.');
+    } catch (err) {
+      errBox.textContent = err.message;
+      errBox.classList.add('visible');
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Saya Sudah Bayar — Kirim Bukti →';
+    }
+  }
 
-      syncMembershipUI();
-      if (state.entitlements.hasProbability) {
-        state.probLocked = false;
-        applyProbabilityPaywallUI();
+  // =========================================================================
+  // 9C. ADMIN COMMAND CENTER (REVENUE STATS, ACC / REJECT QRIS, MANUAL GRANT)
+  // =========================================================================
+  async function loadAdminDashboard() {
+    const guardBox = $('admin-guard-box');
+    const mainBox = $('admin-main-content');
+    if (!guardBox || !mainBox) return;
+
+    if (!state.entitlements.isAdmin) {
+      guardBox.style.display = 'block';
+      mainBox.style.display = 'none';
+      return;
+    }
+
+    guardBox.style.display = 'none';
+    mainBox.style.display = 'block';
+
+    try {
+      const res = await fetch('/api/admin/overview?v=' + Date.now(), { credentials: 'same-origin' });
+      if (!res.ok) {
+        if (res.status === 403) {
+          guardBox.style.display = 'block';
+          mainBox.style.display = 'none';
+        }
+        return;
       }
-      closeModal('qris-demo-modal');
-      showToast('Pembayaran QRIS terverifikasi! Akses penuh telah aktif.');
+      state.adminData = await res.json();
+      renderAdminDashboard();
+    } catch (err) {
+      showToast('Gagal memuat data Admin: ' + err.message);
+    }
+  }
 
-      await Promise.all([loadResearchPapers(), loadPolymarketBitcoin(false, true)]);
+  function renderAdminDashboard() {
+    const d = state.adminData;
+    if (!d) return;
+    const s = d.stats || {};
+
+    $('adm-kpi-total-rev').textContent = `Rp ${Number(s.totalRevenueIdr || 0).toLocaleString('id-ID')}`;
+    $('adm-kpi-paid-count').textContent = `${s.paidCount || 0} order lunas`;
+    $('adm-kpi-month-rev').textContent = `Rp ${Number(s.monthRevenueIdr || 0).toLocaleString('id-ID')}`;
+    $('adm-kpi-today-rev').textContent = `Hari ini: Rp ${Number(s.todayRevenueIdr || 0).toLocaleString('id-ID')}`;
+    $('adm-kpi-waiting').textContent = String(s.waitingAccCount || 0);
+    $('adm-kpi-awaiting-proof').textContent = `${s.awaitingProofCount || 0} belum upload bukti`;
+    $('adm-kpi-active-members').textContent = String(s.activeMembersCount || 0);
+    $('adm-kpi-total-users').textContent = `${s.totalUsersCount || 0} total akun`;
+    $('adm-tab-waiting-badge').textContent = String(s.waitingAccCount || 0);
+
+    // Plan breakdown bars
+    const breakdownEl = $('admin-plan-breakdown');
+    const plans = [
+      { id: 'bundle_monthly', name: 'All-Access Bundle (Rp 25rb/bln)' },
+      { id: 'research_weekly', name: 'Research Pass (Rp 15rb/mgg)' },
+      { id: 'probability_weekly', name: 'Probability Pass (Rp 15rb/mgg)' }
+    ];
+    const totalRev = Math.max(1, s.totalRevenueIdr || 0);
+    const map = new Map((d.planBreakdown || []).map(p => [p.plan, p]));
+
+    breakdownEl.innerHTML = plans.map(pl => {
+      const rec = map.get(pl.id) || { count: 0, revenueIdr: 0 };
+      const pct = s.totalRevenueIdr > 0 ? Math.round((rec.revenueIdr / totalRev) * 100) : 0;
+      return `
+        <div>
+          <div style="display:flex; justify-content:space-between; font-size:0.82rem; margin-bottom:5px;">
+            <span style="color:var(--text-primary);">${escapeHtml(pl.name)}</span>
+            <span class="tabular" style="color:var(--gold-light); font-weight:600;">Rp ${rec.revenueIdr.toLocaleString('id-ID')} <span style="color:var(--text-muted); font-weight:400;">(${rec.count}x)</span></span>
+          </div>
+          <div class="btc-prob-bar-track" style="height:6px;">
+            <div class="btc-prob-bar-fill" style="width:${Math.max(pct, rec.count > 0 ? 4 : 0)}%;"></div>
+          </div>
+        </div>`;
+    }).join('');
+
+    drawAdminRevenueChart();
+    renderAdminOrdersOrMembers();
+  }
+
+  function drawAdminRevenueChart() {
+    const canvas = $('admin-revenue-chart');
+    const series = state.adminData?.monthlySeries || [];
+    if (!canvas || !series.length) return;
+
+    const rect = canvas.getBoundingClientRect();
+    if (rect.width < 20 || rect.height < 20) return;
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(rect.width * dpr);
+    canvas.height = Math.round(rect.height * dpr);
+    const ctx = canvas.getContext('2d');
+    ctx.scale(dpr, dpr);
+
+    const W = rect.width;
+    const H = rect.height;
+    const pad = { top: 24, right: 16, bottom: 30, left: 54 };
+    const plotW = W - pad.left - pad.right;
+    const plotH = H - pad.top - pad.bottom;
+
+    ctx.clearRect(0, 0, W, H);
+    const maxVal = Math.max(...series.map(s => s.revenue), 50000);
+
+    // Grid lines
+    ctx.font = '11px Inter, sans-serif';
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    for (let i = 0; i <= 3; i++) {
+      const val = (maxVal / 3) * i;
+      const y = pad.top + plotH - (val / maxVal) * plotH;
+      ctx.strokeStyle = 'rgba(255,255,255,0.065)';
+      ctx.beginPath();
+      ctx.moveTo(pad.left, y);
+      ctx.lineTo(W - pad.right, y);
+      ctx.stroke();
+
+      ctx.fillStyle = 'rgba(255,255,255,0.42)';
+      ctx.fillText(formatCompactMoney(val, true), pad.left - 8, y);
+    }
+
+    // Gold bars
+    const slotW = plotW / series.length;
+    const barW = Math.min(44, slotW * 0.56);
+
+    series.forEach((item, idx) => {
+      const barH = Math.max(item.revenue > 0 ? 6 : 2, (item.revenue / maxVal) * plotH);
+      const x = pad.left + idx * slotW + (slotW - barW) / 2;
+      const y = pad.top + plotH - barH;
+
+      const grad = ctx.createLinearGradient(0, y, 0, pad.top + plotH);
+      grad.addColorStop(0, '#e2c997');
+      grad.addColorStop(1, 'rgba(201, 169, 110, 0.25)');
+      ctx.fillStyle = item.revenue > 0 ? grad : 'rgba(255,255,255,0.08)';
+      ctx.beginPath();
+      ctx.roundRect ? ctx.roundRect(x, y, barW, barH, [6, 6, 0, 0]) : ctx.rect(x, y, barW, barH);
+      ctx.fill();
+
+      ctx.fillStyle = 'rgba(255,255,255,0.5)';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      ctx.fillText(item.label, x + barW / 2, pad.top + plotH + 10);
+    });
+  }
+
+  function renderAdminOrdersOrMembers() {
+    const listEl = $('admin-orders-list');
+    const d = state.adminData;
+    if (!listEl || !d) return;
+
+    if (state.adminTab === 'members') {
+      const members = d.activeMembers || [];
+      if (!members.length) {
+        listEl.innerHTML = '<div style="padding:22px; text-align:center; color:var(--text-muted); font-size:0.86rem;">Belum ada member aktif saat ini.</div>';
+        return;
+      }
+      listEl.innerHTML = members.map(m => `
+        <div class="admin-order-card">
+          <div>
+            <div style="font-weight:600; font-size:0.92rem; color:var(--text-primary);">${escapeHtml(m.userName || m.userEmail)}</div>
+            <div style="font-size:0.78rem; color:var(--text-secondary);">${escapeHtml(m.userEmail)}</div>
+            <div class="font-mono" style="font-size:0.7rem; color:var(--text-muted); margin-top:4px;">Order: ${escapeHtml(m.orderId || 'Manual')}</div>
+          </div>
+          <div>
+            <span class="status-pill-active">${escapeHtml(m.planName)}</span>
+          </div>
+          <div style="text-align:right; font-size:0.78rem; color:var(--gold-light);">
+            ${escapeHtml(formatExpiryDate(m.expiresAt))}
+          </div>
+        </div>`).join('');
+      return;
+    }
+
+    let orders = d.orders || [];
+    if (state.adminTab === 'waiting') {
+      orders = orders.filter(o => o.status === 'waiting_verification' || o.status === 'pending');
+    } else if (state.adminTab === 'paid') {
+      orders = orders.filter(o => o.status === 'paid');
+    } else if (state.adminTab === 'rejected') {
+      orders = orders.filter(o => o.status === 'rejected');
+    }
+
+    if (!orders.length) {
+      listEl.innerHTML = '<div style="padding:24px; text-align:center; color:var(--text-muted); font-size:0.86rem;">Tidak ada order pada filter ini.</div>';
+      return;
+    }
+
+    listEl.innerHTML = orders.map(o => {
+      const badge = formatOrderStatusBadge(o.status);
+      const dateStr = o.createdAt ? new Date(o.createdAt).toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+      const canReview = o.status !== 'paid';
+      const thumbHtml = o.proofImage
+        ? `<img src="${escapeHtml(o.proofImage)}" alt="Bukti QRIS" class="admin-proof-thumb" data-zoom-proof="${escapeHtml(o.orderId)}" title="Klik untuk perbesar bukti transfer">`
+        : `<div style="width:82px; height:82px; border-radius:10px; border:1px dashed rgba(255,255,255,0.14); display:flex; align-items:center; justify-content:center; font-size:0.68rem; color:var(--text-muted); text-align:center; padding:6px;">Belum ada bukti</div>`;
+
+      return `
+        <div class="admin-order-card ${o.status === 'waiting_verification' ? 'waiting' : ''}">
+          <div>
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:5px;">
+              <span class="${badge.cls}">${badge.text}</span>
+              <span class="font-mono" style="font-size:0.72rem; color:var(--text-muted);">${escapeHtml(o.orderId)}</span>
+              <span style="font-size:0.72rem; color:var(--text-muted);">&middot; ${escapeHtml(dateStr)}</span>
+            </div>
+            <div style="font-weight:600; font-size:0.95rem; color:var(--text-primary);">
+              ${escapeHtml(o.planName)} &mdash; <span class="tabular" style="color:var(--gold-light);">Rp ${o.payableAmountIdr.toLocaleString('id-ID')}</span>
+            </div>
+            <div style="font-size:0.8rem; color:var(--text-secondary); margin-top:3px;">
+              Member: <strong>${escapeHtml(o.userName)}</strong> (${escapeHtml(o.userEmail)})
+            </div>
+            ${o.payerName ? `<div style="font-size:0.78rem; color:var(--text-secondary); margin-top:2px;">Pengirim: <strong>${escapeHtml(o.payerName)}</strong>${o.payerNote ? ' · ' + escapeHtml(o.payerNote) : ''}</div>` : ''}
+            ${o.adminNote ? `<div style="font-size:0.74rem; color:var(--text-muted); margin-top:3px;">Catatan Admin: ${escapeHtml(o.adminNote)}</div>` : ''}
+          </div>
+
+          <div>${thumbHtml}</div>
+
+          <div style="display:flex; flex-direction:column; gap:8px; min-width:142px;">
+            ${canReview ? `
+              <button type="button" class="btn-approve" data-admin-approve="${escapeHtml(o.orderId)}">ACC &amp; Aktifkan &#10003;</button>
+              <button type="button" class="btn-reject" data-admin-reject="${escapeHtml(o.orderId)}">Tolak &times;</button>
+            ` : `<span style="font-size:0.76rem; color:var(--positive); text-align:right;">Terverifikasi &#10003;</span>`}
+          </div>
+        </div>`;
+    }).join('');
+  }
+
+  async function handleAdminReview(orderId, action) {
+    let adminNote = '';
+    if (action === 'reject') {
+      const reason = window.prompt('Alasan penolakan (opsional, terlihat oleh member):', 'Nominal / bukti transfer belum cocok.');
+      if (reason === null) return;
+      adminNote = reason;
+    }
+
+    try {
+      const res = await fetch('/api/admin/review', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({ orderId, action, adminNote })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Gagal memproses order.');
+
+      showToast(action === 'approve' ? `Order ${orderId} di-ACC! Akses member otomatis aktif.` : `Order ${orderId} ditolak.`);
+      await loadAdminDashboard();
     } catch (err) {
       showToast(err.message);
-    } finally {
-      btn.disabled = false;
-      btn.textContent = 'Simulate Successful QRIS Payment →';
+    }
+  }
+
+  async function handleAdminManualGrant(e) {
+    e.preventDefault();
+    const email = $('adm-grant-email').value.trim();
+    const planId = $('adm-grant-plan').value;
+    const note = $('adm-grant-note').value.trim();
+
+    try {
+      const res = await fetch('/api/admin/grant', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({ email, planId, note })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Gagal mengaktifkan paket.');
+
+      $('admin-grant-form').reset();
+      showToast(`Berhasil mengaktifkan ${data.planName} untuk ${data.memberEmail}!`);
+      await loadAdminDashboard();
+    } catch (err) {
+      showToast(err.message);
     }
   }
 
@@ -2104,15 +2497,8 @@
     loadPortfolioData();
     loadResearchPapers();
     loadPolymarketBitcoin(false);
-
-    // If redirected back from Mayar checkout (?paid=1), show confirmation & refresh entitlements
-    const urlParams = new URLSearchParams(window.location.search);
-    if (urlParams.get('paid') === '1') {
-      showToast('Pembayaran diterima! Memverifikasi aktivasi akses...');
-      setTimeout(() => refreshSessionAndContent(), 1800);
-      try {
-        history.replaceState(null, '', window.location.pathname + window.location.hash);
-      } catch (_) {}
+    if (state.activeView === 'admin') {
+      loadAdminDashboard();
     }
 
     // Near real-time auto-polling every 30s while tab is visible

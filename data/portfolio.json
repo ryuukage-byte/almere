@@ -1,6 +1,6 @@
 {
-  "totalValuationUsd": 1650.24,
-  "totalValuationIdr": 30456936,
+  "totalValuationUsd": 1646.03,
+  "totalValuationIdr": 30379192,
   "totalInvestedIdr": 43117299,
   "usdIdrRate": 18456,
   "holdings": [
@@ -11,17 +11,17 @@
       "unitsText": "0.032862 BTC",
       "avgBuyPriceUsd": 64428.52,
       "avgBuyPriceIdr": 1189092843,
-      "currentPriceUsd": 44766.03,
-      "currentPriceIdr": 826201850,
+      "currentPriceUsd": 44535.63,
+      "currentPriceIdr": 821949587,
       "totalCostIdr": 39075969,
       "totalCostUsd": 2117,
-      "valueUsd": 1471.1,
-      "valueIdr": 27150645,
-      "unrealizedPnlIdr": -11925324,
-      "unrealizedPnlUsd": -646.15,
-      "unrealizedPnlPct": -30.52,
-      "change30d": "-30.5%",
-      "allocationPct": 89.1
+      "valueUsd": 1463.53,
+      "valueIdr": 27010907,
+      "unrealizedPnlIdr": -12065062,
+      "unrealizedPnlUsd": -653.72,
+      "unrealizedPnlPct": -30.88,
+      "change30d": "-30.9%",
+      "allocationPct": 88.9
     },
     {
       "code": "HYPE",
@@ -30,17 +30,17 @@
       "unitsText": "2.84061 HYPE",
       "avgBuyPriceUsd": 77.09,
       "avgBuyPriceIdr": 1422698,
-      "currentPriceUsd": 63.07,
-      "currentPriceIdr": 1163937,
+      "currentPriceUsd": 64.25,
+      "currentPriceIdr": 1185761,
       "totalCostIdr": 4041330,
       "totalCostUsd": 219,
-      "valueUsd": 179.14,
-      "valueIdr": 3306291,
-      "unrealizedPnlIdr": -735039,
-      "unrealizedPnlUsd": -39.83,
-      "unrealizedPnlPct": -18.19,
-      "change30d": "-18.2%",
-      "allocationPct": 10.9
+      "valueUsd": 182.5,
+      "valueIdr": 3368285,
+      "unrealizedPnlIdr": -673045,
+      "unrealizedPnlUsd": -36.47,
+      "unrealizedPnlPct": -16.65,
+      "change30d": "-16.7%",
+      "allocationPct": 11.1
     }
   ],
   "cashBalanceIdr": 0,
@@ -63,12 +63,12 @@
   ],
   "marketPrices": {
     "BTC": {
-      "usd": 44766.03,
-      "idr": 826201850
+      "usd": 44535.63,
+      "idr": 821949587
     },
     "HYPE": {
-      "usd": 63.0655,
-      "idr": 1163937
+      "usd": 64.248,
+      "idr": 1185761
     }
   },
   "forexRates": {
@@ -426,9 +426,9 @@
     "7D": {
       "days": 7,
       "startUsd": 1090,
-      "currentUsd": 1650,
-      "diffUsd": 560,
-      "growthPct": 51.4,
+      "currentUsd": 1646,
+      "diffUsd": 556,
+      "growthPct": 51,
       "dataPoints": [
         1090,
         1733,
@@ -437,7 +437,7 @@
         1631,
         1627,
         1651,
-        1650
+        1646
       ],
       "labels": [
         "11 Des",
@@ -453,9 +453,9 @@
     "30D": {
       "days": 30,
       "startUsd": 1425,
-      "currentUsd": 1650,
-      "diffUsd": 225,
-      "growthPct": 15.8,
+      "currentUsd": 1646,
+      "diffUsd": 221,
+      "growthPct": 15.5,
       "dataPoints": [
         1425,
         1404,
@@ -487,7 +487,7 @@
         1631,
         1627,
         1651,
-        1650
+        1646
       ],
       "labels": [
         "18 Nov",
@@ -526,9 +526,9 @@
     "90D": {
       "days": 90,
       "startUsd": 550,
-      "currentUsd": 1650,
-      "diffUsd": 1100,
-      "growthPct": 200,
+      "currentUsd": 1646,
+      "diffUsd": 1096,
+      "growthPct": 199.3,
       "dataPoints": [
         550,
         569,
@@ -553,7 +553,7 @@
         1095,
         1733,
         1627,
-        1650
+        1646
       ],
       "labels": [
         "19 Sep",
@@ -585,8 +585,8 @@
     "1Y": {
       "days": 365,
       "startUsd": 0,
-      "currentUsd": 1650,
-      "diffUsd": 1650,
+      "currentUsd": 1646,
+      "diffUsd": 1646,
       "growthPct": 0,
       "dataPoints": [
         0,
@@ -623,7 +623,7 @@
         1342,
         1011,
         1627,
-        1650
+        1646
       ],
       "labels": [
         "18 Des",
@@ -664,5 +664,5 @@
       ]
     }
   },
-  "lastUpdated": "2026-12-18T08:19:33.428Z"
+  "lastUpdated": "2026-12-18T12:23:24.453Z"
 }

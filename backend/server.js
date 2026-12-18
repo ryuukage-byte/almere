@@ -26,8 +26,12 @@ const authLogoutHandler = require('../api/auth/logout.js');
 const authMeHandler = require('../api/auth/me.js');
 const paymentsConfigHandler = require('../api/payments/config.js');
 const paymentsCheckoutHandler = require('../api/payments/checkout.js');
+const paymentsSubmitProofHandler = require('../api/payments/submit-proof.js');
 const paymentsWebhookHandler = require('../api/payments/webhook.js');
 const paymentsSimulateHandler = require('../api/payments/simulate.js');
+const adminOverviewHandler = require('../api/admin/overview.js');
+const adminReviewHandler = require('../api/admin/review.js');
+const adminGrantHandler = require('../api/admin/grant.js');
 const researchHandler = require('../api/research/index.js');
 
 const PORT = process.env.PORT || 4173;
@@ -78,8 +82,14 @@ const server = http.createServer(async (req, res) => {
   // --- PAYMENT & SUBSCRIPTION ROUTES ---
   if (reqPath === '/api/payments/config') return paymentsConfigHandler(req, res);
   if (reqPath === '/api/payments/checkout') return paymentsCheckoutHandler(req, res);
+  if (reqPath === '/api/payments/submit-proof') return paymentsSubmitProofHandler(req, res);
   if (reqPath === '/api/payments/webhook') return paymentsWebhookHandler(req, res);
   if (reqPath === '/api/payments/simulate') return paymentsSimulateHandler(req, res);
+
+  // --- ADMIN ROUTES ---
+  if (reqPath === '/api/admin/overview') return adminOverviewHandler(req, res);
+  if (reqPath === '/api/admin/review') return adminReviewHandler(req, res);
+  if (reqPath === '/api/admin/grant') return adminGrantHandler(req, res);
 
   // --- RESEARCH ROUTE (Server-side Soft Paywall) ---
   if (reqPath === '/api/research') return researchHandler(req, res);
@@ -257,7 +267,8 @@ const server = http.createServer(async (req, res) => {
     reqPath === '/probability' ||
     reqPath === '/community' ||
     reqPath === '/pricing' ||
-    reqPath === '/subscribe'
+    reqPath === '/subscribe' ||
+    reqPath === '/admin'
   ) {
     filePathStr = '/index.html';
   }
